@@ -76,6 +76,8 @@ public final class Teaming extends ViolationModule implements Listener
         final var safeZones = Set.copyOf(safeZonesLoading);
 
         final double proximityRange = loadDouble(".proximity_range", 4.5);
+        Preconditions.checkArgument(proximityRange > 0, "The Teaming proximity range must be greater than 0.");
+        Preconditions.checkArgument(Double.isFinite(proximityRange), "The Teaming proximity range must be finite.");
 
         final int noPvpTime = loadInt(".no_pvp_time", 6000);
 

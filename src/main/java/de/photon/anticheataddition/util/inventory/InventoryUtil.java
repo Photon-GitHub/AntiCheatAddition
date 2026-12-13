@@ -100,8 +100,6 @@ public sealed interface InventoryUtil permits LegacyInventoryUtil, OldInventoryU
 
     record SlotLocation(double x, double y)
     {
-        public static final SlotLocation DUMMY = new SlotLocation(0, 0);
-
         static Optional<SlotLocation> opOf(double x, double y)
         {
             return Optional.of(new SlotLocation(x, y));

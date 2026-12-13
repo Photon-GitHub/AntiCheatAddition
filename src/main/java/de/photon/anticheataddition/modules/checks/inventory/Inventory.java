@@ -1,5 +1,6 @@
 package de.photon.anticheataddition.modules.checks.inventory;
 
+import de.photon.anticheataddition.modules.ModuleLoader;
 import de.photon.anticheataddition.modules.ViolationModule;
 import de.photon.anticheataddition.user.User;
 import de.photon.anticheataddition.user.data.batch.InventoryBatch;
@@ -58,23 +59,44 @@ public final class Inventory extends ViolationModule implements Listener
         };
     }
 
+    /**
+     * Collects clicks before DataUpdaterEvents updates the previous material at LOW priority.
+     * Empty slots count as misclicks. Repeated materials are skipped because shift-double-click
+     * can generate several events for a single action.
+     */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onInventoryClick(InventoryClickEvent event)
     {
         final var user = User.getUser(event.getWhoClicked().getUniqueId());
         if (User.isUserInvalid(user, this)) return;
 
-        // Make sure that we have normal click actions.
+        // Consume the packet timestamp even for skipped clicks so it cannot be reused.
+        final var timing = user.getData().object.inventoryTiming;
+        final long arrival = timing.takeArrival(System.nanoTime());
+
+        // Only consider normal inventory clicks.
         if (supportedClickType(event.getClick()) &&
-            // Creative-clear might trigger this.
+            // Clearing the creative inventory can generate a lot of clicks at once.
             user.inAdventureOrSurvivalMode() &&
-            // Minimum TPS before the check is activated as of a huge amount of fps
+            // Low TPS can cause several clicks to be processed in quick succession.
             hasMinTPS()) {
-            if (event.getCurrentItem() == null || MaterialUtil.INSTANCE.isAir(event.getCurrentItem().getType())) user.getData().counter.inventoryAverageHeuristicsMisclicks.increment();
-                // Shift - Double - Click shortcut will generate a lot of clicks.
-            else if (user.getData().object.lastMaterialClicked != event.getCurrentItem().getType())
-                user.getInventoryBatch().addDataPoint(InventoryBatch.InventoryClick.fromClickEvent(event));
+            final var item = event.getCurrentItem();
+
+            // Count clicks on empty slots as misclicks for the average heuristic.
+            if (item == null || MaterialUtil.INSTANCE.isAir(item.getType())) {
+                user.getData().counter.inventoryAverageHeuristicsMisclicks.increment();
+            }
+            // Shift-double-click can move several stacks of the same material in one action.
+            else if (user.getData().object.lastMaterialClicked != item.getType() && event.getClickedInventory() != null) {
+                user.getInventoryBatch().addDataPoint(InventoryBatch.InventoryClick.fromClickEvent(event, arrival, timing.getClickNumber()));
+            }
         }
+    }
+
+    @Override
+    protected ModuleLoader createModuleLoader()
+    {
+        return ModuleLoader.builder(this).batchProcessor(new InventoryBatchProcessor(this)).build();
     }
 
     @Override

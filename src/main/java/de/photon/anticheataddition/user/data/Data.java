@@ -3,6 +3,7 @@ package de.photon.anticheataddition.user.data;
 import de.photon.anticheataddition.modules.checks.autopotion.AutoPotion;
 import de.photon.anticheataddition.modules.checks.autotool.AutoTool;
 import de.photon.anticheataddition.user.data.subdata.ChallengeReplyData;
+import de.photon.anticheataddition.user.data.subdata.InventoryTimingData;
 import de.photon.anticheataddition.user.data.subdata.PacketFloodData;
 import de.photon.anticheataddition.user.data.subdata.PlayerActionData;
 import de.photon.anticheataddition.user.data.subdata.SlotSelectionData;
@@ -106,6 +107,7 @@ public final class Data
         // This contains all the locations currently in the check queue so that opening a chest twice does not cause a double vl.
         public final Set<Location> dupingSecretCacheCurrentlyCheckedLocations = ConcurrentHashMap.newKeySet();
 
+        public final InventoryTimingData inventoryTiming = new InventoryTimingData();
         public final PacketFloodData packetFloodData = new PacketFloodData();
         public final PlayerActionData playerActionData = new PlayerActionData();
         public final TickPacketData packetAnalysisInputPackets = new TickPacketData();

@@ -6,7 +6,6 @@ import de.photon.anticheataddition.user.data.DataUpdaterEvents;
 import de.photon.anticheataddition.user.data.batch.InventoryBatch;
 import org.bukkit.Bukkit;
 import org.bukkit.Registry;
-import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
@@ -61,11 +60,12 @@ class InventorySlotTest
         final var bottom = inventory(InventoryType.PLAYER, 41);
         when(event.getInventory()).thenReturn(top);
         when(event.getClickedInventory()).thenReturn(bottom);
-        when(event.getRawSlot()).thenReturn(45);
-        when(event.getClick()).thenReturn(ClickType.LEFT);
-        final var click = InventoryBatch.InventoryClick.fromClickEvent(event);
+        final var click = InventoryBatch.InventoryClick.fromClickEvent(event, 123L, 7);
+        assertEquals(7, click.clickNumber());
+        assertEquals(123L, click.arrivalNanos());
         assertSame(top, click.inventory());
-        assertEquals(new InventoryUtil.SlotLocation(0, 5.5), click.slotLocation());
+        verify(event, never()).getRawSlot();
+        verify(event, never()).getClick();
         verify(event, never()).getView();
     }
 

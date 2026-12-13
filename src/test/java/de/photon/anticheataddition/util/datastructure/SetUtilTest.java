@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.stream.Stream;
 
 
 class SetUtilTest
@@ -12,11 +13,28 @@ class SetUtilTest
     @Test
     void enumSetCollectorTest()
     {
-        final var result = Arrays.stream(TestEnum.values()).collect(SetUtil.toImmutableEnumSet());
+        final var result = Arrays.stream(TestEnum.values()).collect(SetUtil.toImmutableEnumSet(TestEnum.class));
         Assertions.assertIterableEquals(EnumSet.allOf(TestEnum.class), result);
 
         Assertions.assertThrows(UnsupportedOperationException.class, () -> result.remove(TestEnum.TEST1));
         Assertions.assertThrows(UnsupportedOperationException.class, () -> result.add(TestEnum.TEST1));
+    }
+
+    @Test
+    void emptyEnumSetIsUnmodifiable()
+    {
+        final var result = Stream.<TestEnum>empty().collect(SetUtil.toImmutableEnumSet(TestEnum.class));
+        Assertions.assertTrue(result.isEmpty());
+        Assertions.assertThrows(UnsupportedOperationException.class, () -> result.add(TestEnum.TEST1));
+    }
+
+    @Test
+    void parallelEnumSetPreservesDeclarationOrderAndRemovesDuplicates()
+    {
+        final var result = Stream.of(TestEnum.TEST3, TestEnum.TEST1, TestEnum.TEST3).parallel()
+                                 .collect(SetUtil.toImmutableEnumSet(TestEnum.class));
+        Assertions.assertIterableEquals(EnumSet.of(TestEnum.TEST1, TestEnum.TEST3), result);
+        Assertions.assertThrows(UnsupportedOperationException.class, result::clear);
     }
 
     @Test

@@ -40,7 +40,7 @@ public final class InventoryMove extends ViolationModule implements Listener
     private static final Set<Material> JUMP_ENABLING_MATERIALS = Stream.of(MaterialUtil.INSTANCE.getAutoStepMaterials(),
                                                                            MaterialUtil.INSTANCE.getBounceMaterials())
                                                                        .flatMap(Set::stream)
-                                                                       .collect(SetUtil.toImmutableEnumSet());
+                                                                       .collect(SetUtil.toImmutableEnumSet(Material.class));
 
     public static final InventoryMove INSTANCE = new InventoryMove();
     public static final double STANDING_STILL_THRESHOLD = 0.005;

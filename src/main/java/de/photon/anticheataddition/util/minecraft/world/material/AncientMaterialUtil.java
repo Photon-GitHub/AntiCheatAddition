@@ -47,25 +47,25 @@ final class AncientMaterialUtil implements MaterialUtil
                                                                                          || material.name().contains("BAMBOO") || material.name().contains("CHEST") || material.name().equals("BARREL")
                                                                                          || material.name().contains("BOOKSHELF") || material.name().equals("LADDER")
                                                                                          || material.name().contains("SIGN") || material.name().contains("CAMPFIRE")
-                                                                                         || material.name().equals("NOTE_BLOCK") || material.name().endsWith("_TABLE")).collect(SetUtil.toImmutableEnumSet());
+                                                                                         || material.name().equals("NOTE_BLOCK") || material.name().endsWith("_TABLE")).collect(SetUtil.toImmutableEnumSet(Material.class));
 
     private final Set<Material> minedByHoes = Arrays.stream(values()).filter(material -> material.name().contains("HAY") || material.name().contains("CROP") || material.name().contains("WART")
                                                                                          || material.name().contains("LEAVES") || material.name().contains("MOSS") || material.name().equals("DRIED_KELP_BLOCK")
-                                                                                         || material.name().equals("TARGET")).collect(SetUtil.toImmutableEnumSet());
+                                                                                         || material.name().equals("TARGET")).collect(SetUtil.toImmutableEnumSet(Material.class));
 
     private final Set<Material> minedByPickaxes = Arrays.stream(values()).filter(material -> (material.name().contains("STONE") || material.name().contains("DEEPSLATE") || material.name().contains("ORE")
                                                                                               || material.name().contains("TERRACOTTA") || material.name().endsWith("_BLOCK")
                                                                                               || material.name().equals("OBSIDIAN") || material.name().equals("CRYING_OBSIDIAN")
                                                                                               || material.name().equals("NETHERRACK") || material.name().equals("END_STONE")
                                                                                               || (material.name().startsWith("RAW_") && material.name().endsWith("_BLOCK"))
-                                                                                              || material.name().equals("ANCIENT_DEBRIS"))).collect(SetUtil.toImmutableEnumSet());
+                                                                                              || material.name().equals("ANCIENT_DEBRIS"))).collect(SetUtil.toImmutableEnumSet(Material.class));
 
     private final Set<Material> minedByShovels = Arrays.stream(values()).filter(material -> (material.name().contains("DIRT") || material.name().contains("GRAVEL") || material.name().contains("SAND")
                                                                                              || material.name().contains("SNOW") || material.name().contains("MUD") || material.name().contains("CLAY")
                                                                                              || material.name().equals("GRASS_BLOCK") || material.name().equals("PODZOL") || material.name().equals("ROOTED_DIRT")
-                                                                                             || material.name().endsWith("CONCRETE_POWDER") || material.name().equals("SOUL_SAND") || material.name().equals("SOUL_SOIL"))).collect(SetUtil.toImmutableEnumSet());
+                                                                                             || material.name().endsWith("CONCRETE_POWDER") || material.name().equals("SOUL_SAND") || material.name().equals("SOUL_SOIL"))).collect(SetUtil.toImmutableEnumSet(Material.class));
 
-    private final Set<Material> minedBySwords = Arrays.stream(values()).filter(material -> material.name().equals("BAMBOO") || material.name().equals("BAMBOO_SHOOT")).collect(SetUtil.toImmutableEnumSet());
+    private final Set<Material> minedBySwords = Arrays.stream(values()).filter(material -> material.name().equals("BAMBOO") || material.name().equals("BAMBOO_SHOOT")).collect(SetUtil.toImmutableEnumSet(Material.class));
 
     private final Material expBottle = getMaterial("EXP_BOTTLE");
     private final Material spawner = getMaterial("MOB_SPAWNER");

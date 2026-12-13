@@ -125,7 +125,7 @@ public enum Hitbox
          */
         public Set<Material> getPartiallyIncludedMaterials()
         {
-            return getPartiallyIncludedBlocks().stream().map(Block::getType).collect(SetUtil.toImmutableEnumSet());
+            return getPartiallyIncludedBlocks().stream().map(Block::getType).collect(SetUtil.toImmutableEnumSet(Material.class));
         }
 
         /**

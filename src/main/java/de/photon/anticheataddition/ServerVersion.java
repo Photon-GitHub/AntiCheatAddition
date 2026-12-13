@@ -155,6 +155,6 @@ public enum ServerVersion {
         return EnumSet.allOf(ServerVersion.class).stream()
                 .filter(ServerVersion::isSupported)
                 .filter(filter)
-                .collect(SetUtil.toImmutableEnumSet());
+                .collect(SetUtil.toImmutableEnumSet(ServerVersion.class));
     }
 }

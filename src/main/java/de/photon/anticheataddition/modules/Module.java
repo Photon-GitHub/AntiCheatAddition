@@ -62,6 +62,8 @@ public class Module implements ConfigLoading, Comparable<Module>
 
     public void deactivate()
     {
+        if (!this.enabled) return;
+
         this.getModuleLoader().unload();
         for (Module child : children) child.deactivate();
         this.enabled = false;

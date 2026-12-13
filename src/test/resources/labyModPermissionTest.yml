@@ -1,0 +1,14 @@
+Debug:
+  console_level: "OFF"
+  file_level: "OFF"
+  player_level: "OFF"
+
+Sentinel:
+  LabyMod:
+    enabled: false
+    commands: []
+    disable:
+      improved_lava: false
+      crosshair_sync: true
+      gui_all: true
+      chat: false

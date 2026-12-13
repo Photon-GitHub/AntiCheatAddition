@@ -10,6 +10,7 @@ import de.photon.anticheataddition.user.data.subdata.TickPacketData;
 import de.photon.anticheataddition.util.datastructure.statistics.DoubleStatistics;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
@@ -52,8 +53,6 @@ public final class Data
     {
         public int dupingDoubleItemsDropped = 0;
         public int dupingDoubleItemsCollected = 0;
-
-        public volatile int lastRawSlotClicked = 0;
 
         public volatile long lastSneakDuration = Long.MAX_VALUE;
         public volatile long lastSprintDuration = Long.MAX_VALUE;
@@ -117,7 +116,11 @@ public final class Data
         public final ChallengeReplyData packetAnalysisTeleportReplies = new ChallengeReplyData();
 
         public ItemStack lastConsumedItemStack = null;
+        public volatile InventorySlot lastInventorySlot;
         public volatile Material lastMaterialClicked = Material.BEDROCK;
         public OptionalInt skinComponents = OptionalInt.empty();
     }
+
+    /** A raw slot paired with the specific open view where its index is meaningful. */
+    public record InventorySlot(InventoryView view, int rawSlot) {}
 }

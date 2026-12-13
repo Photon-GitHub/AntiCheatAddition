@@ -25,13 +25,18 @@ public final class InventoryBatch extends Batch<InventoryBatch.InventoryClick>
     {
         public static final InventoryClick DUMMY = new InventoryClick(0, new DummyInventory(), InventoryUtil.SlotLocation.DUMMY, ClickType.CREATIVE);
 
+        /**
+         * Records a click inside the view and uses the top inventory for both batch grouping and
+         * slot coordinates. Unsupported layouts use the dummy slot location.
+         */
         public static InventoryClick fromClickEvent(final InventoryClickEvent event)
         {
             Preconditions.checkNotNull(event, "Tried to create InventoryClick from null event.");
             Preconditions.checkNotNull(event.getClickedInventory(), "Tried to create InventoryClick from null event clickedInventory.");
 
-            final var slotLocation = InventoryUtil.INSTANCE.locateSlot(event.getRawSlot(), event.getClickedInventory());
-            return new InventoryClick(System.currentTimeMillis(), event.getInventory(), slotLocation.orElse(InventoryUtil.SlotLocation.DUMMY), event.getClick());
+            final var topInventory = event.getInventory();
+            final var slotLocation = InventoryUtil.INSTANCE.locateSlot(event.getRawSlot(), topInventory);
+            return new InventoryClick(System.currentTimeMillis(), topInventory, slotLocation.orElse(InventoryUtil.SlotLocation.DUMMY), event.getClick());
         }
 
         public long timeOffset(@NotNull InventoryClick other)

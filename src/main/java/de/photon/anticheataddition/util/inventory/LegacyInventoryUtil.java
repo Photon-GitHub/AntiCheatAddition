@@ -7,6 +7,7 @@ import org.bukkit.inventory.ItemStack;
 import java.util.List;
 import java.util.Optional;
 
+/** Inventory mapping for Java Edition 1.8.8, before the offhand was introduced. */
 final class LegacyInventoryUtil implements InventoryUtil
 {
     @Override

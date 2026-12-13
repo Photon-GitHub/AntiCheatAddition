@@ -38,6 +38,7 @@ public final class DataUpdaterEvents implements Listener
     private static void closeInternalInventory(User user)
     {
         user.getTimeMap().at(TimeKey.INVENTORY_OPENED).setToZero();
+        user.getData().object.lastInventorySlot = null;
     }
 
     private static void resetProtocolState(User user)
@@ -114,7 +115,12 @@ public final class DataUpdaterEvents implements Listener
         }
     }
 
-    // Low to be after the MultiInteract EventHandler.
+    /**
+     * Records the click after MultiInteraction has compared it with the previous click.
+     * An outside click has no raw slot to compare with the next click.
+     *
+     * Low priority to be after the MultiInteract EventHandler.
+     */
     @EventHandler(priority = EventPriority.LOW)
     public void onInventoryClick(final InventoryClickEvent event)
     {
@@ -128,20 +134,26 @@ public final class DataUpdaterEvents implements Listener
         user.getTimeMap().at(TimeKey.INVENTORY_CLICK).update();
         if (event.getCurrentItem() != null) user.getTimeMap().at(TimeKey.INVENTORY_CLICK_ON_ITEM).update();
 
-        user.getData().number.lastRawSlotClicked = event.getRawSlot();
+        final int rawSlot = event.getRawSlot();
+        user.getData().object.lastInventorySlot = rawSlot < 0 ? null : new Data.InventorySlot(event.getView(), rawSlot);
         user.getData().object.lastMaterialClicked = event.getCurrentItem() == null ? Material.AIR : event.getCurrentItem().getType();
     }
 
+    /** Clears the raw-slot history when the player leaves the current view. */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onInventoryClose(final InventoryCloseEvent event)
     {
         userUpdate(event.getPlayer().getUniqueId(), DataUpdaterEvents::closeInternalInventory);
     }
 
+    /** Starts a new inventory session with no previous raw slot. */
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onInventoryOpen(final InventoryOpenEvent event)
     {
-        userUpdate(event.getPlayer().getUniqueId(), TimeKey.INVENTORY_OPENED);
+        userUpdate(event.getPlayer().getUniqueId(), user -> {
+            user.getTimeMap().at(TimeKey.INVENTORY_OPENED).update();
+            user.getData().object.lastInventorySlot = null;
+        });
     }
 
     @EventHandler(ignoreCancelled = true)

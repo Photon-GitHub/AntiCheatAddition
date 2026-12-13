@@ -13,16 +13,18 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 
-public sealed interface InventoryUtil permits LegacyInventoryUtil, ModernInventoryUtil
+/** Maps raw slots in Bukkit inventory views and provides version-specific inventory operations. */
+public sealed interface InventoryUtil permits LegacyInventoryUtil, OldInventoryUtil
 {
-    InventoryUtil INSTANCE = ServerVersion.is18() ? new LegacyInventoryUtil() : new ModernInventoryUtil();
+    /** Selects the layout and hand API for the server running the plugin. */
+    InventoryUtil INSTANCE = ServerVersion.is18() ? new LegacyInventoryUtil()
+                                                  : (ServerVersion.MC120.activeIsLaterOrEqual() ? new ModernInventoryUtil() : new OldInventoryUtil());
 
     /**
-     * Helper method for locateSlot.
-     * This calculates a slot location in the lower (player inventory) part of the screen, as that is always the same, but with different rawslot offsets.
+     * Maps a raw slot into the lower player grid and accounts for the gap above the hotbar.
      *
-     * @param startSlot the first rawSlot in the lower (player inventory) part of the screen.
-     * @param rawSlot   the rawSlot that should be located.
+     * @param startSlot the first raw slot in the player grid
+     * @param rawSlot   the raw slot to locate
      */
     static Optional<SlotLocation> lowerInventoryLocation(int startSlot, int rawSlot)
     {
@@ -66,36 +68,35 @@ public sealed interface InventoryUtil permits LegacyInventoryUtil, ModernInvento
     List<ItemStack> getHandContents(final Player player);
 
     /**
-     * Calculates the distance between two raw slots.
+     * Calculates the screen distance between two raw slots in the same inventory view.
      *
-     * @param rawSlotOne the first (raw) slot
-     * @param rawSlotTwo the second (raw) slot
-     * @param inventory  the inventory where the click happened.
+     * @param rawSlotOne   the first raw slot
+     * @param rawSlotTwo   the second raw slot
+     * @param topInventory the top inventory defining the raw-slot layout
      *
-     * @return the distance between the two slots or -1 if locating the slots failed.
+     * @return the distance between the two slots, or empty if locating the slots failed.
      */
-    static OptionalDouble distanceBetweenSlots(final int rawSlotOne, final int rawSlotTwo, @NotNull final Inventory inventory)
+    static OptionalDouble distanceBetweenSlots(final int rawSlotOne, final int rawSlotTwo, @NotNull final Inventory topInventory)
     {
-        final var first = INSTANCE.locateSlot(rawSlotOne, inventory);
-        final var second = INSTANCE.locateSlot(rawSlotTwo, inventory);
+        final var first = INSTANCE.locateSlot(rawSlotOne, topInventory);
+        final var second = INSTANCE.locateSlot(rawSlotTwo, topInventory);
 
         return first.isPresent() && second.isPresent() ? OptionalDouble.of(first.get().distance(second.get())) : OptionalDouble.empty();
     }
 
     /**
-     * Used to locate a slot in an {@link Inventory}.
-     * The coordinate-system is (0|0) in upper-left corner.
-     * <br>
-     * Please make sure that the {@link Player} is not riding a horse, as this method does not support horses/donkeys/mules
+     * Locates a slot in either half of the inventory screen, using the upper-left corner as the
+     * coordinate origin. The top inventory determines the layout and the lower grid's raw-slot offset.
+     * Horse, donkey and mule inventories are unsupported.
      *
-     * @param rawSlot   the number that is returned by getRawSlot()
-     * @param inventory the inventory where the click happened.
+     * @param rawSlot      the view-wide slot number from {@link org.bukkit.event.inventory.InventoryClickEvent#getRawSlot()}
+     * @param topInventory the upper inventory from {@link org.bukkit.event.inventory.InventoryEvent#getInventory()}
      *
-     * @return the coordinates of a slot or null if it is invalid.
+     * @return the coordinates of a slot, or empty if it is invalid or unsupported.
      *
      * @see <a href="https://wiki.vg/Inventory">https://wiki.vg/Inventory</a>
      */
-    Optional<SlotLocation> locateSlot(int rawSlot, final Inventory inventory) throws IllegalArgumentException;
+    Optional<SlotLocation> locateSlot(int rawSlot, final Inventory topInventory);
 
     record SlotLocation(double x, double y)
     {

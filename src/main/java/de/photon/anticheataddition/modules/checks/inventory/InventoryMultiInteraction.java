@@ -2,6 +2,7 @@ package de.photon.anticheataddition.modules.checks.inventory;
 
 import de.photon.anticheataddition.modules.ViolationModule;
 import de.photon.anticheataddition.user.User;
+import de.photon.anticheataddition.user.data.DataUpdaterEvents;
 import de.photon.anticheataddition.user.data.TimeKey;
 import de.photon.anticheataddition.util.inventory.InventoryUtil;
 import de.photon.anticheataddition.util.log.Log;
@@ -17,6 +18,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 
 import java.util.OptionalDouble;
 
+/** Checks the timing of consecutive interactions within a single inventory view. */
 public final class InventoryMultiInteraction extends ViolationModule implements Listener
 {
     public static final InventoryMultiInteraction INSTANCE = new InventoryMultiInteraction();
@@ -30,46 +32,51 @@ public final class InventoryMultiInteraction extends ViolationModule implements 
 
 
     /**
-     * Calculates the distance between the last clicked slot and the current clicked slot.
+     * Calculates the screen distance between two clicks using the top inventory's layout,
+     * including when either click was in the lower player inventory.
      *
-     * @param user  The user performing the click.
-     * @param event The inventory click event.
-     *
-     * @return An OptionalDouble containing the distance if available, or empty if the inventory is null.
+     * @param previousRawSlot the previous click's raw slot in the current view
+     * @param event           the current click
+     * @return the distance, or empty when either slot cannot be mapped
      */
-    private static OptionalDouble distanceToLastClickedSlot(User user, InventoryClickEvent event)
+    private static OptionalDouble distanceToLastClickedSlot(int previousRawSlot, InventoryClickEvent event)
     {
-        final var inventory = event.getClickedInventory();
-        return inventory == null ? OptionalDouble.empty() : InventoryUtil.distanceBetweenSlots(event.getRawSlot(), user.getData().number.lastRawSlotClicked, inventory);
+        return InventoryUtil.distanceBetweenSlots(event.getRawSlot(), previousRawSlot, event.getInventory());
     }
 
     /**
-     * Determines if the distance to the last clicked slot is small.
+     * Determines whether the slots are close enough for the shorter click delay.
      *
-     * @param user  The user performing the click.
-     * @param event The inventory click event.
-     *
-     * @return True if the distance is less than 4, false otherwise.
+     * @param previousRawSlot the previous click's raw slot in the current view
+     * @param event           the current click
+     * @return true for distances under four slot widths or when the distance is unavailable
      */
-    private static boolean smallDistance(User user, InventoryClickEvent event)
+    private static boolean smallDistance(int previousRawSlot, InventoryClickEvent event)
     {
-        return distanceToLastClickedSlot(user, event).orElse(0D) < 4;
+        return distanceToLastClickedSlot(previousRawSlot, event).orElse(0D) < 4;
     }
 
+    /**
+     * Checks the current click against the last click in the same view. Runs before
+     * {@link DataUpdaterEvents#onInventoryClick(InventoryClickEvent)} records the current click.
+     */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onInventoryClick(InventoryClickEvent event)
     {
         final var user = User.getUser(event.getWhoClicked().getUniqueId());
         if (user == null) return;
 
+        final var previousSlot = user.getData().object.lastInventorySlot;
+        final boolean sameView = previousSlot != null && previousSlot.view() == event.getView();
         Log.finer(() -> "Inventory-Debug | Player: " + user.getPlayer().getName() + " | MultiInteraction assumptions | Invalid: " + User.isUserInvalid(user, this) +
                         ", null inv: " + (event.getClickedInventory() == null) +
                         ", Adventure/Survival: " + !user.inAdventureOrSurvivalMode() +
                         ", MinTPS: " + !Inventory.hasMinTPS() +
                         ", MaxPing: " + !PingProvider.INSTANCE.atMostMaxPing(user.getPlayer(), Inventory.INSTANCE.getMaxPing()) +
-                        ", Last slot: " + (event.getRawSlot() == user.getData().number.lastRawSlotClicked));
+                        ", Same view: " + sameView);
 
-        if (User.isUserInvalid(user, this) ||
+        if (!sameView ||
+            User.isUserInvalid(user, this) ||
             event.getClickedInventory() == null ||
             // Creative-clear might trigger this.
             !user.inAdventureOrSurvivalMode() ||
@@ -78,7 +85,7 @@ public final class InventoryMultiInteraction extends ViolationModule implements 
             // Maximum ping
             !PingProvider.INSTANCE.atMostMaxPing(user.getPlayer(), Inventory.INSTANCE.getMaxPing()) ||
             // False positive: Click-spamming on the same slot
-            event.getRawSlot() == user.getData().number.lastRawSlotClicked) return;
+            event.getRawSlot() == previousSlot.rawSlot()) return;
 
         // Default vl is 6
         int addedVl = 6;
@@ -99,13 +106,13 @@ public final class InventoryMultiInteraction extends ViolationModule implements 
                 enforcedTicks = 1;
 
                 // Too small distance to check correctly.
-                if (smallDistance(user, event)) return;
+                if (smallDistance(previousSlot.rawSlot(), event)) return;
                 break;
 
             case PICKUP_ALL, PICKUP_SOME, PICKUP_HALF, PICKUP_ONE, PLACE_ALL, PLACE_SOME, PLACE_ONE:
                 // No false positives to check for.
                 addedVl = 8;
-                enforcedTicks = smallDistance(user, event) ? 1 : 5;
+                enforcedTicks = smallDistance(previousSlot.rawSlot(), event) ? 1 : 5;
                 break;
 
             case DROP_ALL_CURSOR, DROP_ONE_CURSOR, CLONE_STACK:
@@ -118,7 +125,7 @@ public final class InventoryMultiInteraction extends ViolationModule implements 
                 if (event.getCurrentItem() == null || user.getData().object.lastMaterialClicked == event.getCurrentItem().getType()) return;
 
                 // Depending on the distance of the clicks.
-                enforcedTicks = smallDistance(user, event) ? 1 : 2;
+                enforcedTicks = smallDistance(previousSlot.rawSlot(), event) ? 1 : 2;
                 break;
 
             case SWAP_WITH_CURSOR:

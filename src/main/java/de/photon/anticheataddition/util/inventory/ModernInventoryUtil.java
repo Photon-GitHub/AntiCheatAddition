@@ -9,7 +9,6 @@ final class ModernInventoryUtil extends OldInventoryUtil
      * Maps the template, equipment and material inputs at raw slots 0–2, the result at slot 3,
      * and the player inventory starting at raw slot 4.
      */
-    @Override
     Optional<SlotLocation> locateSmithingSlot(int rawSlot)
     {
         return switch (rawSlot) {

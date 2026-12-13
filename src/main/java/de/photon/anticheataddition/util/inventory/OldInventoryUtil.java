@@ -169,10 +169,7 @@ sealed class OldInventoryUtil implements InventoryUtil permits ModernInventoryUt
                     default -> InventoryUtil.lowerInventoryLocation(3, rawSlot);
                 };
             }
-            case SMITHING -> {
-                return locateSmithingSlot(rawSlot);
-            }
-            case ANVIL -> {
+            case SMITHING, ANVIL -> {
                 /*
                  *
                  *
@@ -189,7 +186,12 @@ sealed class OldInventoryUtil implements InventoryUtil permits ModernInventoryUt
                  * ------------------------------------------------------
                  * 30                        -                       38
                  */
-                return locateAnvilSlot(rawSlot);
+                return switch (rawSlot) {
+                    case 0 -> SlotLocation.opOf(1, 1.5);
+                    case 1 -> SlotLocation.opOf(3.6, 1.5);
+                    case 2 -> SlotLocation.opOf(7, 1.5);
+                    default -> InventoryUtil.lowerInventoryLocation(3, rawSlot);
+                };
             }
             case BEACON -> {
                 /*
@@ -343,23 +345,4 @@ sealed class OldInventoryUtil implements InventoryUtil permits ModernInventoryUt
         }
     }
 
-    /**
-     * Maps a nonnegative raw slot in a smithing view. The original smithing table uses the same
-     * two inputs, result slot and player inventory offsets as an anvil.
-     */
-    Optional<SlotLocation> locateSmithingSlot(int rawSlot)
-    {
-        return locateAnvilSlot(rawSlot);
-    }
-
-    /** Maps inputs 0–1, result 2, and the player inventory starting at raw slot 3. */
-    private static Optional<SlotLocation> locateAnvilSlot(int rawSlot)
-    {
-        return switch (rawSlot) {
-            case 0 -> SlotLocation.opOf(1, 1.5);
-            case 1 -> SlotLocation.opOf(3.6, 1.5);
-            case 2 -> SlotLocation.opOf(7, 1.5);
-            default -> InventoryUtil.lowerInventoryLocation(3, rawSlot);
-        };
-    }
 }

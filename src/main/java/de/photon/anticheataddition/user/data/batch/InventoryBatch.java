@@ -4,7 +4,6 @@ import com.google.common.base.Preconditions;
 import com.google.common.eventbus.EventBus;
 import de.photon.anticheataddition.user.User;
 import de.photon.anticheataddition.util.datastructure.batch.Batch;
-import de.photon.anticheataddition.util.datastructure.dummy.DummyInventory;
 import de.photon.anticheataddition.util.inventory.InventoryUtil;
 import de.photon.anticheataddition.util.mathematics.MathUtil;
 import org.bukkit.event.inventory.ClickType;
@@ -18,13 +17,11 @@ public final class InventoryBatch extends Batch<InventoryBatch.InventoryClick>
 
     public InventoryBatch(@NotNull User user)
     {
-        super(INVENTORY_BATCH_EVENTBUS, user, 15, InventoryClick.DUMMY);
+        super(INVENTORY_BATCH_EVENTBUS, user, 15);
     }
 
     public record InventoryClick(long time, Inventory inventory, InventoryUtil.SlotLocation slotLocation, ClickType clickType)
     {
-        public static final InventoryClick DUMMY = new InventoryClick(0, new DummyInventory(), InventoryUtil.SlotLocation.DUMMY, ClickType.CREATIVE);
-
         /**
          * Records a click inside the view and uses the top inventory for both batch grouping and
          * slot coordinates. Unsupported layouts use the dummy slot location.

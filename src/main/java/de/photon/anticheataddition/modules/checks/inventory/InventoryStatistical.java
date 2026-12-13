@@ -73,10 +73,16 @@ public final class InventoryStatistical extends ViolationModule
             if (previous.arrivalNanos() - enabledAt < 0 || !previous.inventory().equals(current.inventory())) continue;
             // A filtered click in between would combine several delays into one long outlier.
             if (current.clickNumber() != previous.clickNumber() + 1) continue;
-            if (timing.record(previous.arrivalNanos(), current.arrivalNanos())) {
+            // A single window provides weak evidence. Give more weight to a stable, repeated pattern.
+            final int vl = switch (timing.record(previous.arrivalNanos(), current.arrivalNanos())) {
+                case NONE -> 0;
+                case INITIAL -> 10;
+                case CONFIRMED -> 30;
+            };
+            if (vl > 0) {
                 getManagement().flag(Flag.of(user)
-                                         .setAddedVl(40)
-                                         .setDebug(() -> "Inventory-Debug | Player: " + user.getPlayer().getName() + " repeatedly clicks with uniform random delays."));
+                                         .setAddedVl(vl)
+                                         .setDebug(() -> "Inventory-Debug | Player: " + user.getPlayer().getName() + " has uniformly distributed click delays. (VL: " + vl + ")"));
             }
         }
     }

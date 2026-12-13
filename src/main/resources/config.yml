@@ -318,7 +318,7 @@ Inventory:
       # VL threshold for canceling inventory interactions. Set to 0 for no cancellations.
       cancel_vl: 110
     # Detects randomized click delays.
-    # Adds 40 VL.
+    # Adds 10 to 30 VL.
     Statistical:
       enabled: true
   # Commands to execute at specific violation levels.

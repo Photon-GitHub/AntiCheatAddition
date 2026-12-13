@@ -132,36 +132,47 @@ final class InventoryBatchProcessorTest
         assertEquals(1, misses.getCounter());
     }
 
-    /** Six batches supply exactly 80 usable delays. The last four intervals include a skipped click or inventory changes. */
+    /** Four full batches of 15 clicks supply exactly 56 usable delays. */
     private void submitWindow()
     {
         final List<Integer> delays = new ArrayList<>();
-        for (int i = 0; i < 80; ++i) delays.add(100 + 2 * i);
+        for (int i = 0; i < 56; ++i) delays.add(100 + 2 * i);
         Collections.shuffle(delays, random);
 
         final var batch = user.getInventoryBatch();
-        for (int i = 0; i < 90; ++i) {
-            // Filtered clicks must not turn the delay between two accepted clicks into a sample.
-            final boolean skipped = i == 86;
-            if (skipped) ++clickNumber;
-            final int delay = skipped ? 500 : i % 15 == 0 || delays.isEmpty() ? 200 : delays.removeLast();
+        for (int i = 0; i < 60; ++i) {
+            final int delay = i % 15 == 0 ? 200 : delays.removeLast();
             arrival += delay * 1_000_000L;
-            final var inventory = i > 86 && i % 2 != 0 ? other : top;
             // Give AverageHeuristic an independent, irregular tick trace to isolate the packet check.
             final long bukkitTime = 200L * i + (i % 2) * 50L;
-            batch.addDataPoint(new InventoryClick(bukkitTime, inventory, arrival, ++clickNumber));
+            batch.addDataPoint(new InventoryClick(bukkitTime, top, arrival, ++clickNumber));
         }
     }
 
     @Test
-    void statisticalRequiresConfirmationAcrossBatches()
+    void statisticalAddsMoreVlForConfirmationAcrossBatches()
     {
         submitWindow();
-        assertTrue(flags.isEmpty());
+        assertEquals(1, flags.size());
+        assertEquals(10, flags.getFirst().getVl());
+        submitWindow();
+        assertEquals(2, flags.size());
+        assertEquals(30, flags.getLast().getVl());
+        for (var flag : flags) assertEquals(InventoryStatistical.INSTANCE.getModuleId(), flag.getModuleId());
+    }
+
+    @Test
+    void filteredClicksAndInventoryChangesDoNotCountTowardsTheWindow()
+    {
+        final var batch = user.getInventoryBatch();
+        for (int i = 0; i < 15; ++i) {
+            if (i == 1) ++clickNumber;
+            arrival += 500_000_000L;
+            batch.addDataPoint(new InventoryClick(i * 500L, i % 2 == 0 && i > 0 ? other : top, arrival, ++clickNumber));
+        }
         submitWindow();
         assertEquals(1, flags.size());
-        assertEquals(InventoryStatistical.INSTANCE.getModuleId(), flags.getFirst().getModuleId());
-        assertEquals(40, flags.getFirst().getVl());
+        assertEquals(10, flags.getFirst().getVl());
     }
 
     @Test
@@ -177,7 +188,9 @@ final class InventoryBatchProcessorTest
         submitWindow();
         statistical.activate();
         submitWindow();
-        assertTrue(flags.isEmpty());
+        assertEquals(3, flags.size());
+        for (var flag : flags) assertEquals(10, flag.getVl());
+        flags.clear();
         submit(50, 50, 50, 50, 50, 50, 50, 50);
         assertEquals(1, flags.size());
         assertEquals(InventoryAverageHeuristic.INSTANCE.getModuleId(), flags.getFirst().getModuleId());
@@ -191,7 +204,7 @@ final class InventoryBatchProcessorTest
         misses.increment();
         submitWindow();
         submitWindow();
-        assertEquals(1, flags.size());
+        assertEquals(2, flags.size());
         assertEquals(InventoryStatistical.INSTANCE.getModuleId(), flags.getFirst().getModuleId());
         assertEquals(1, misses.getCounter());
     }

@@ -13,7 +13,9 @@ public final class InventoryTimingData
 {
     private static final long MAX_PACKET_AGE = TimeUnit.MILLISECONDS.toNanos(150);
     private static final long MAX_PAUSE = TimeUnit.SECONDS.toNanos(10);
-    private static final int WINDOW_SIZE = 80;
+    private static final int WINDOW_SIZE = 56;
+
+    public enum Match { NONE, INITIAL, CONFIRMED }
 
     private int receivedClicks;
     private long pendingArrival;
@@ -61,22 +63,22 @@ public final class InventoryTimingData
      * Records one pair of adjacent, accepted clicks in the same inventory.
      * Missing or ambiguous packet times break adjacency. Never substitute a tick timestamp.
      *
-     * @return true only after two consecutive, non-overlapping windows agree on the timing model
+     * @return a first match, a confirmation of the preceding window, or NONE for incomplete or rejected samples
      */
-    public boolean record(long from, long to)
+    public Match record(long from, long to)
     {
-        if (from == 0 || to == 0) return false;
+        if (from == 0 || to == 0) return Match.NONE;
         if (lastArrival != 0 && (from - lastArrival < 0 || from - lastArrival > MAX_PAUSE)) reset();
         final long elapsed = to - from;
         if (elapsed <= 0 || elapsed > MAX_PAUSE) {
             reset();
-            return false;
+            return Match.NONE;
         }
 
         lastArrival = to;
         if (delays == null) delays = new double[WINDOW_SIZE];
         delays[count++] = elapsed / 1_000_000.0;
-        if (count < WINDOW_SIZE) return false;
+        if (count < WINDOW_SIZE) return Match.NONE;
         count = 0;
 
         double sum = 0;
@@ -89,7 +91,7 @@ public final class InventoryTimingData
         // Restrict the check to rapid interaction. Nearly constant delays belong to AverageHeuristic.
         if (mean > 350 || deviation < 10 || !matchesUniformNoise(mean, deviation)) {
             previousDeviation = 0;
-            return false;
+            return Match.NONE;
         }
 
         // A fixed delay with the same amount of noise should keep both its center and spread.
@@ -98,7 +100,7 @@ public final class InventoryTimingData
                                   deviation <= 1.5 * previousDeviation && previousDeviation <= 1.5 * deviation;
         previousMean = mean;
         previousDeviation = deviation;
-        return confirmed;
+        return confirmed ? Match.CONFIRMED : Match.INITIAL;
     }
 
     /**

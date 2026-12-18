@@ -1,5 +1,6 @@
 package de.photon.anticheataddition;
 
+import de.photon.anticheataddition.util.protocol.MetadataPositionIndex;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -17,7 +18,7 @@ class ServerVersionTest
     static {
         // IMPORTANT: Mock first, otherwise ServerVersion will try to access Bukkit without mocks.
         Dummy.mockEnvironment();
-        TEST_SERVER_VERSION = ServerVersion.MC121_10;
+        TEST_SERVER_VERSION = ServerVersion.MC26_4;
     }
 
     @BeforeAll
@@ -90,6 +91,7 @@ class ServerVersionTest
         for (int i : new int[]{335, 338, 340}) Assertions.assertEquals(ServerVersion.MC112, ServerVersion.getByProtocolVersionNumber(i).orElse(null));
         for (int i : new int[]{735, 736, 751, 753, 754}) Assertions.assertEquals(ServerVersion.MC116, ServerVersion.getByProtocolVersionNumber(i).orElse(null));
         for (int i : new int[]{759, 760, 761}) Assertions.assertEquals(ServerVersion.MC119, ServerVersion.getByProtocolVersionNumber(i).orElse(null));
+        for (int i : new int[]{778, 779}) Assertions.assertEquals(ServerVersion.MC26_4, ServerVersion.getByProtocolVersionNumber(i).orElse(null));
 
         for (ServerVersion serverVersion : ServerVersion.values()) {
             for (int v : serverVersion.getProtocolVersions()) {

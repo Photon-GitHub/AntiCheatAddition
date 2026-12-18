@@ -90,7 +90,7 @@ public final class Esp extends Module
             final Set<Player> fullHiddenPlayers = new HashSet<>(worldPlayers);
 
             // Blindness and darkness are already handled by canSee.
-            for (final var watchedNode : rTree.nearest(observerPoint, playerTrackingRange, 10000)) {
+            for (final var watchedNode : rTree.search(observerPoint, playerTrackingRange)) {
                 final Player watched = watchedNode.value();
 
                 // Either of the two players is not in adventure or survival mode (observer is already checked above)

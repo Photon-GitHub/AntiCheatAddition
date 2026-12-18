@@ -8,7 +8,7 @@ import de.photon.anticheataddition.modules.ModuleManager;
 import de.photon.anticheataddition.user.User;
 import de.photon.anticheataddition.user.data.DataUpdaterEvents;
 import de.photon.anticheataddition.user.data.subdata.BrandChannelData;
-import de.photon.anticheataddition.util.config.Configs;
+import de.photon.anticheataddition.util.config.ServerSettings;
 import de.photon.anticheataddition.util.log.Log;
 import de.photon.anticheataddition.util.pluginmessage.MessageChannel;
 import io.github.retrooper.packetevents.factory.spigot.SpigotPacketEventsBuilder;
@@ -60,6 +60,7 @@ public class AntiCheatAddition extends JavaPlugin
     @Nullable
     private FloodgateApi floodgateApi;
 
+    private ServerSettings serverSettings;
     private boolean bungeecord = false;
 
     /**
@@ -119,7 +120,8 @@ public class AntiCheatAddition extends JavaPlugin
             //                                               Bungeecord                                               //
             // ------------------------------------------------------------------------------------------------------ //
 
-            this.bungeecord = Configs.SPIGOT.getConfigurationRepresentation().getYamlConfiguration().getBoolean("settings.bungeecord", false);
+            this.serverSettings = new ServerSettings();
+            this.bungeecord = serverSettings.get(ServerSettings.BUNGEE_CORD);
             Log.info(() -> "Bungeecord " + (this.bungeecord ? "detected" : "not detected"));
 
             // ------------------------------------------------------------------------------------------------------ //

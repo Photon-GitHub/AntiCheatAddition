@@ -6,17 +6,16 @@ import com.github.davidmoten.rtreemulti.geometry.Point;
 import de.photon.anticheataddition.AntiCheatAddition;
 import de.photon.anticheataddition.modules.Module;
 import de.photon.anticheataddition.user.User;
-import de.photon.anticheataddition.util.config.Configs;
 import de.photon.anticheataddition.util.log.Log;
 import de.photon.anticheataddition.util.visibility.PlayerVisibility;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
-import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
 import java.util.stream.Collectors;
+
+import static de.photon.anticheataddition.util.config.ServerSettings.PLAYER_TRACKING_RANGE;
 
 public final class Esp extends Module
 {
@@ -25,65 +24,26 @@ public final class Esp extends Module
     public static final long ESP_INTERVAL_TICKS = Esp.INSTANCE.loadLong(".interval_ticks", 2L);
     private static final boolean ONLY_FULL_HIDE = Esp.INSTANCE.loadBoolean(".only_full_hide", false);
 
-    private static final String ENTITY_TRACKING_RANGE_PLAYERS = ".entity-tracking-range.players";
-    private static final String DEFAULT_WORLD_NAME = "default";
-
-    private static final int MAX_TRACKING_RANGE = 139;
+    private static final int MAX_TRACKING_RANGE = PLAYER_TRACKING_RANGE.fallback();
 
     private Esp()
     {
         super("Esp");
     }
 
-    private static int loadDefaultTrackingRange(ConfigurationSection worlds)
-    {
-        if (worlds.contains(DEFAULT_WORLD_NAME + ENTITY_TRACKING_RANGE_PLAYERS)) {
-            Log.info(() -> "ESP | Default entity tracking range found.");
-            return worlds.getInt(DEFAULT_WORLD_NAME + ENTITY_TRACKING_RANGE_PLAYERS);
-        } else {
-            Log.info(() -> "ESP | Default entity tracking range not found, using max tracking range.");
-            return MAX_TRACKING_RANGE;
-        }
-    }
-
-    @NotNull
-    private static Map<World, Integer> loadWorldTrackingRanges(ConfigurationSection worlds, Set<String> worldKeys)
-    {
-        final var playerTrackingRanges = new HashMap<World, Integer>();
-        for (String key : worldKeys) {
-            // Skip the default world range.
-            if (DEFAULT_WORLD_NAME.equals(key)) continue;
-
-            // Does the world exist?
-            final var world = Bukkit.getWorld(key);
-            if (world == null || !worlds.contains(key + ENTITY_TRACKING_RANGE_PLAYERS)) {
-                Log.warning(() -> "ESP | World " + key + " player tracking range could not be loaded, using default tracking range.");
-                continue;
-            }
-
-            final int trackingRange = worlds.getInt(key + ENTITY_TRACKING_RANGE_PLAYERS);
-
-            // Is the tracking range smaller than the max tracking range?
-            if (trackingRange < MAX_TRACKING_RANGE) playerTrackingRanges.put(world, trackingRange);
-        }
-        return Map.copyOf(playerTrackingRanges);
-    }
-
     @Override
     protected void enable()
     {
         // ---------------------------------------------------- Auto-configuration ----------------------------------------------------- //
-        final var worlds = Configs.SPIGOT.getConfigurationRepresentation().getYamlConfiguration().getConfigurationSection("world-settings");
-        if (worlds == null) {
-            Log.severe(() -> "Cannot enable ESP as the world-settings in spigot.yml are not present.");
-            return;
+        final var settings = AntiCheatAddition.getInstance().getServerSettings();
+        final int defaultTrackingRange = settings.get(PLAYER_TRACKING_RANGE);
+        final var playerTrackingRanges = new HashMap<World, Integer>();
+        for (World world : Bukkit.getWorlds()) {
+            final int range = settings.get(PLAYER_TRACKING_RANGE, world);
+            if (range < MAX_TRACKING_RANGE) playerTrackingRanges.put(world, range);
         }
 
-        final var worldKeys = worlds.getKeys(false);
-
-        final int defaultTrackingRange = loadDefaultTrackingRange(worlds);
-        final Map<World, Integer> playerTrackingRanges = loadWorldTrackingRanges(worlds, worldKeys);
-
+        Log.info(() -> "ESP | Default player tracking range: " + defaultTrackingRange);
         Log.info(() -> "ESP | OnlyFullHide: " + ONLY_FULL_HIDE);
 
         // ----------------------------------------------------------- Task ------------------------------------------------------------ //

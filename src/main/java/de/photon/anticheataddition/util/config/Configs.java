@@ -11,6 +11,8 @@ import java.io.IOException;
 public enum Configs
 {
     SPIGOT("spigot.yml"),
+    PAPER_GLOBAL("config/paper-global.yml"),
+    PAPER_WORLD_DEFAULTS("config/paper-world-defaults.yml"),
     VIAVERSION("plugins/ViaVersion/config.yml");
 
     private final File configFile;

@@ -53,6 +53,17 @@ class BatchTest
     }
 
     @Test
+    void batchWithoutInitialValue()
+    {
+        final var batch = new Batch<String>(new EventBus(), Dummy.mockUser(), 2);
+        Assertions.assertThrows(IllegalStateException.class, batch::peekLastAdded);
+        batch.addDataPoint("first");
+        Assertions.assertEquals("first", batch.peekLastAdded());
+        batch.addDataPoint("second");
+        Assertions.assertEquals("second", batch.peekLastAdded());
+    }
+
+    @Test
     void syncBatchProcessorTest()
     {
         final var expected = List.of("0", "1", "2", "3", "4", "5");
@@ -70,7 +81,7 @@ class BatchTest
 
         batchProcessor.enable();
 
-        final var batch = new Batch<>(testBus, Dummy.mockUser(), batchSize, "");
+        final var batch = new Batch<String>(testBus, Dummy.mockUser(), batchSize);
         testBus.register(batchProcessor);
 
         for (int i = 0, n = 2 * batchSize; i < n; ++i) batch.addDataPoint(String.valueOf(i));

@@ -2,8 +2,6 @@ package de.photon.anticheataddition.user;
 
 import com.github.davidmoten.rtreemulti.Entry;
 import com.github.davidmoten.rtreemulti.geometry.Point;
-import com.github.retrooper.packetevents.event.PacketReceiveEvent;
-import com.github.retrooper.packetevents.event.PacketSendEvent;
 import com.github.retrooper.packetevents.event.ProtocolPacketEvent;
 import com.google.common.base.Preconditions;
 import de.photon.anticheataddition.AntiCheatAddition;
@@ -16,7 +14,8 @@ import de.photon.anticheataddition.user.data.TimestampMap;
 import de.photon.anticheataddition.user.data.batch.InventoryBatch;
 import de.photon.anticheataddition.user.data.batch.ScaffoldBatch;
 import de.photon.anticheataddition.user.data.batch.TowerBatch;
-import de.photon.anticheataddition.user.data.subdata.*;
+import de.photon.anticheataddition.user.data.subdata.BrandChannelData;
+import de.photon.anticheataddition.user.data.subdata.LookPacketData;
 import de.photon.anticheataddition.util.log.Log;
 import de.photon.anticheataddition.util.mathematics.Hitbox;
 import lombok.EqualsAndHashCode;
@@ -46,7 +45,6 @@ import java.util.concurrent.CopyOnWriteArraySet;
 public final class User implements Permissible
 {
     private static final ConcurrentMap<UUID, User> USERS = new ConcurrentHashMap<>(AntiCheatAddition.SERVER_EXPECTED_PLAYERS);
-    private static final Set<User> FLOODGATE_USERS = ConcurrentHashMap.newKeySet(AntiCheatAddition.SERVER_EXPECTED_PLAYERS);
     private static final Set<User> DEBUG_USERS = new CopyOnWriteArraySet<>();
 
     @Delegate(types = Permissible.class) @EqualsAndHashCode.Include private final Player player;
@@ -66,6 +64,7 @@ public final class User implements Permissible
      * It may differ from the active server version e.g. due to ViaVersion.
      */
     private final ServerVersion clientVersion;
+    private final boolean floodgate;
 
     /**
      * Creates an {@link User} from a {@link Player}.
@@ -76,13 +75,10 @@ public final class User implements Permissible
         final var viaAPI = AntiCheatAddition.getInstance().getViaAPI();
         this.clientVersion = viaAPI == null ? ServerVersion.ACTIVE : ServerVersion.getByProtocolVersionNumber(viaAPI.getPlayerVersion(this.player.getUniqueId())).orElse(ServerVersion.ACTIVE);
 
-        USERS.put(player.getUniqueId(), this);
-
         final var floodgateApi = AntiCheatAddition.getInstance().getFloodgateApi();
-        if (floodgateApi != null && floodgateApi.isFloodgatePlayer(player.getUniqueId())) {
-            FLOODGATE_USERS.add(this);
-        }
+        this.floodgate = floodgateApi != null && floodgateApi.isFloodgatePlayer(player.getUniqueId());
 
+        USERS.put(player.getUniqueId(), this);
         if (InternalPermission.DEBUG.hasPermission(player)) DEBUG_USERS.add(this);
 
         // Join log for debugging purposes.
@@ -173,11 +169,6 @@ public final class User implements Permissible
     {
         Preconditions.checkArgument(bypassPermission.startsWith(InternalPermission.BYPASS.getRealPermission()), "Invalid bypass permission");
         return InternalPermission.hasPermission(player, bypassPermission);
-    }
-
-    public boolean isFloodgate()
-    {
-        return FLOODGATE_USERS.contains(this);
     }
 
     /**
@@ -350,7 +341,6 @@ public final class User implements Permissible
         public void onQuit(final PlayerQuitEvent event)
         {
             final User oldUser = USERS.remove(event.getPlayer().getUniqueId());
-            FLOODGATE_USERS.remove(oldUser);
             DEBUG_USERS.remove(oldUser);
         }
     }

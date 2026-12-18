@@ -19,7 +19,7 @@ final class OldMaterialUtil implements MaterialUtil {
     private final Set<Material> autoStepMaterials = combineToImmutable(EnumSet.of(CHEST, TRAPPED_CHEST, ENDER_CHEST), ofTags(Tag.SLABS, Tag.STAIRS));
     private final Set<Material> bounceMaterials = combineToImmutable(EnumSet.of(SLIME_BLOCK), ofTags(Tag.BEDS));
     private final Set<Material> freeSpaceContainers = combineToImmutable(EnumSet.of(CHEST, TRAPPED_CHEST, ENDER_CHEST), ofTags(Tag.SHULKER_BOXES));
-    private final Set<Material> nonOpenableInventories = Set.of(CHISELED_BOOKSHELF, DECORATED_POT);
+    private final Set<Material> nonOpenableInventories = Set.of(CHISELED_BOOKSHELF, DECORATED_POT, JUKEBOX);
 
     // Tools
     private final Set<Material> axes = ofTags(Tag.ITEMS_AXES);

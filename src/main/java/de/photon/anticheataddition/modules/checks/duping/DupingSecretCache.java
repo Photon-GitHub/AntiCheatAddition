@@ -28,7 +28,7 @@ public final class DupingSecretCache extends ViolationModule implements Listener
     public static final DupingSecretCache INSTANCE = new DupingSecretCache();
     private static final Set<Material> IGNORED_AROUND_INVENTORY = Stream.of(MaterialUtil.INSTANCE.getLiquids(), MaterialUtil.INSTANCE.getFreeSpaceContainers())
                                                                         .flatMap(Set::stream)
-                                                                        .collect(SetUtil.toImmutableEnumSet());
+                                                                        .collect(SetUtil.toImmutableEnumSet(Material.class));
 
     private final long secretCacheCheckDelayTicks = TimeUtil.toTicks(loadLong(".check_delay", 10), TimeUnit.MINUTES);
 

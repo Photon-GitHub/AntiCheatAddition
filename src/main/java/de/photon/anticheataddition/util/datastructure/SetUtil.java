@@ -1,24 +1,23 @@
 package de.photon.anticheataddition.util.datastructure;
 
-import com.google.common.collect.Sets;
 import lombok.experimental.UtilityClass;
 
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collector;
+import java.util.stream.Collectors;
 
 @UtilityClass
 public final class SetUtil
 {
     /**
-     * Directly collects a stream to an immutable EnumSet.
-     * Guavas {@link Sets#toImmutableEnumSet()} cannot be used as minecraft 1.8's guava is very old.
+     * Collects into an unmodifiable EnumSet using only JDK APIs for compatibility with Minecraft 1.8's Guava.
      */
-    public static <E extends Enum<E>> Collector<E, ?, Set<E>> toImmutableEnumSet()
+    public static <E extends Enum<E>> Collector<E, ?, Set<E>> toImmutableEnumSet(Class<E> enumType)
     {
-        //noinspection unchecked,rawtypes
-        return (Collector) EnumSetAccumulator.TO_IMMUTABLE_ENUM_SET;
+        return Collectors.collectingAndThen(Collectors.toCollection(() -> EnumSet.noneOf(enumType)), Collections::unmodifiableSet);
     }
 
     /**
@@ -42,43 +41,5 @@ public final class SetUtil
             if (!remove.contains(entity)) result.add(entity);
         }
         return result;
-    }
-
-    /**
-     * Copy of the newer guava method to accumulate to immutable {@link EnumSet}s, as minecraft 1.8 does not have that method.
-     */
-    private static final class EnumSetAccumulator<E extends Enum<E>>
-    {
-        @SuppressWarnings({"unchecked", "rawtypes"})
-        public static final Collector<Enum<?>, ?, Set<? extends Enum<?>>> TO_IMMUTABLE_ENUM_SET =
-                (Collector) Collector.<Enum, EnumSetAccumulator, Set<?>>of(
-                        EnumSetAccumulator::new,
-                        EnumSetAccumulator::add,
-                        EnumSetAccumulator::combine,
-                        EnumSetAccumulator::toImmutableSet,
-                        Collector.Characteristics.UNORDERED);
-
-        private EnumSet<E> set = null;
-
-        public void add(E element)
-        {
-            if (set == null) set = EnumSet.of(element);
-            else set.add(element);
-        }
-
-        public EnumSetAccumulator<E> combine(EnumSetAccumulator<E> other)
-        {
-            if (this.set == null) return other;
-            else if (other.set == null) return this;
-            else {
-                this.set.addAll(other.set);
-                return this;
-            }
-        }
-
-        public Set<E> toImmutableSet()
-        {
-            return (set == null) ? Set.of() : Sets.immutableEnumSet(set);
-        }
     }
 }

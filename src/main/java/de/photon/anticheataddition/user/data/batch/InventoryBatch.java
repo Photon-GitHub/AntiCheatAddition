@@ -1,42 +1,42 @@
 package de.photon.anticheataddition.user.data.batch;
 
-import com.google.common.base.Preconditions;
 import com.google.common.eventbus.EventBus;
 import de.photon.anticheataddition.user.User;
 import de.photon.anticheataddition.util.datastructure.batch.Batch;
-import de.photon.anticheataddition.util.datastructure.dummy.DummyInventory;
-import de.photon.anticheataddition.util.inventory.InventoryUtil;
-import de.photon.anticheataddition.util.mathematics.MathUtil;
-import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.Inventory;
 import org.jetbrains.annotations.NotNull;
 
+/**
+ * Groups each player's accepted inventory clicks into non-overlapping batches of 15.
+ * A click in a different top inventory breaks the timing sequence without starting a new batch.
+ */
 public final class InventoryBatch extends Batch<InventoryBatch.InventoryClick>
 {
     public static final EventBus INVENTORY_BATCH_EVENTBUS = new EventBus();
 
     public InventoryBatch(@NotNull User user)
     {
-        super(INVENTORY_BATCH_EVENTBUS, user, 15, InventoryClick.DUMMY);
+        super(INVENTORY_BATCH_EVENTBUS, user, 15);
     }
 
-    public record InventoryClick(long time, Inventory inventory, InventoryUtil.SlotLocation slotLocation, ClickType clickType)
+    /**
+     * @param time         Bukkit click time in milliseconds for AverageHeuristic
+     * @param arrivalNanos monotonic packet timestamp for Statistical, or zero when unavailable
+     * @param clickNumber  packet sequence number before Bukkit click filtering
+     * @param inventory    top inventory of the view, even for clicks in the player's lower inventory
+     */
+    public record InventoryClick(long time, @NotNull Inventory inventory, long arrivalNanos, int clickNumber)
     {
-        public static final InventoryClick DUMMY = new InventoryClick(0, new DummyInventory(), InventoryUtil.SlotLocation.DUMMY, ClickType.CREATIVE);
-
-        public static InventoryClick fromClickEvent(final InventoryClickEvent event)
+        public InventoryClick(long time, Inventory inventory)
         {
-            Preconditions.checkNotNull(event, "Tried to create InventoryClick from null event.");
-            Preconditions.checkNotNull(event.getClickedInventory(), "Tried to create InventoryClick from null event clickedInventory.");
-
-            final var slotLocation = InventoryUtil.INSTANCE.locateSlot(event.getRawSlot(), event.getClickedInventory());
-            return new InventoryClick(System.currentTimeMillis(), event.getInventory(), slotLocation.orElse(InventoryUtil.SlotLocation.DUMMY), event.getClick());
+            this(time, inventory, 0, 0);
         }
 
-        public long timeOffset(@NotNull InventoryClick other)
+        /** Records an accepted click without resolving its slot layout. */
+        public static InventoryClick fromClickEvent(@NotNull final InventoryClickEvent event, long arrivalNanos, int clickNumber)
         {
-            return MathUtil.absDiff(time, other.time);
+            return new InventoryClick(System.currentTimeMillis(), event.getInventory(), arrivalNanos, clickNumber);
         }
     }
 }

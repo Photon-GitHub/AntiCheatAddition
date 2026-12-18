@@ -18,15 +18,19 @@ public class Batch<T>
     @NotNull private final T[] values;
 
     private int index = 0;
-    // Volatile is ok here as we do not change the object itself and only care for the reference.
-    @NotNull private T lastAdded;
+    private T lastAdded;
 
-    public Batch(EventBus eventBus, User user, int capacity, T dummyLastAdded)
+    public Batch(EventBus eventBus, User user, int capacity)
     {
         Preconditions.checkArgument(capacity > 0, "Invalid batch size specified.");
         this.eventBus = Preconditions.checkNotNull(eventBus, "Tried to create batch with null EventBus.");
         this.user = Preconditions.checkNotNull(user, "Tried to create batch with null user.");
         this.values = (T[]) new Object[capacity];
+    }
+
+    public Batch(EventBus eventBus, User user, int capacity, T dummyLastAdded)
+    {
+        this(eventBus, user, capacity);
         this.lastAdded = Preconditions.checkNotNull(dummyLastAdded, "Tried to create batch with null dummy.");
     }
 
@@ -47,13 +51,14 @@ public class Batch<T>
     }
 
     /**
-     * This will return the most recently added element.
-     * As a {@link Batch} is always initialized with a non-null dummy element, this method will always return a non-null
-     * value.
+     * Returns the last value added or the initial value, even after clearing the batch.
+     *
+     * @throws IllegalStateException if no initial value was supplied and no value has been added
      */
     @NotNull
     public synchronized T peekLastAdded()
     {
+        Preconditions.checkState(lastAdded != null, "Batch has no previous value.");
         return lastAdded;
     }
 

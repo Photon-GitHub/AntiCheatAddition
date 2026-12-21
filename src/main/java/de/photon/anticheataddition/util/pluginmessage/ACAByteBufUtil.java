@@ -63,30 +63,11 @@ public final class ACAByteBufUtil
         ByteBufHelper.writeBytes(buf, bytes);
     }
 
-    /** Copies the readable bytes without advancing the reader index. */
+    /**
+     * Copies the readable bytes without advancing the reader index.
+     */
     public static byte[] toArray(Object buf)
     {
         return ByteBufHelper.copyBytes(buf);
-    }
-
-    public static byte[] readArray(Object buf)
-    {
-        return readArray(buf, ByteBufHelper.readableBytes(buf));
-    }
-
-    public static byte[] readArray(Object buf, int limit)
-    {
-        if (limit < 0) throw new IllegalArgumentException("Byte array limit smaller than zero.");
-
-        final int len = ByteBufHelper.readVarInt(buf);
-
-        if (len < 0) throw new IllegalArgumentException("Byte array len smaller than zero.");
-
-        final int available = Math.min(limit, ByteBufHelper.readableBytes(buf));
-        if (len > available) throw new IllegalArgumentException("Cannot receive byte array longer than " + available + " (got " + len + " bytes)");
-
-        final byte[] ret = new byte[len];
-        ByteBufHelper.readBytes(buf, ret);
-        return ret;
     }
 }

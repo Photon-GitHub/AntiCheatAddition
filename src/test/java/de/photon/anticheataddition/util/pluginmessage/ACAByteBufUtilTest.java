@@ -75,15 +75,4 @@ class ACAByteBufUtilTest
         copy[0] = 0;
         assertEquals(2, buffer.readByte());
     }
-
-    @Test
-    void arrayLimitsAndTruncation()
-    {
-        ACAByteBufUtil.writeByteArray(buffer, new byte[] { 1, 2 });
-        assertArrayEquals(new byte[] { 1, 2 }, ACAByteBufUtil.readArray(buffer, 2));
-        buffer.resetReaderIndex();
-        assertThrows(IllegalArgumentException.class, () -> ACAByteBufUtil.readArray(buffer, 1));
-        buffer.clear().writeByte(2).writeByte(1);
-        assertThrows(IllegalArgumentException.class, () -> ACAByteBufUtil.readArray(buffer));
-    }
 }

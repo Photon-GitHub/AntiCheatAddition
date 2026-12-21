@@ -4,7 +4,7 @@ import de.photon.anticheataddition.modules.ViolationModule;
 import de.photon.anticheataddition.user.User;
 import de.photon.anticheataddition.user.data.batch.InventoryBatch;
 import de.photon.anticheataddition.user.data.batch.InventoryBatch.InventoryClick;
-import de.photon.anticheataddition.util.datastructure.batch.SyncBatchProcessor;
+import de.photon.anticheataddition.util.datastructure.batch.BatchProcessor;
 import de.photon.anticheataddition.util.mathematics.MathUtil;
 
 import java.util.Arrays;
@@ -15,7 +15,7 @@ import java.util.Set;
  * Processes each completed batch synchronously for both inventory timing checks.
  * The parent owns the subscription. Each child retains its own enable setting, bypass and VL.
  */
-final class InventoryBatchProcessor extends SyncBatchProcessor<InventoryClick>
+final class InventoryBatchProcessor extends BatchProcessor<InventoryClick>
 {
     InventoryBatchProcessor(ViolationModule module)
     {

@@ -11,6 +11,15 @@ import java.util.stream.Stream;
 class SetUtilTest
 {
     @Test
+    void containsAny()
+    {
+        final var first = EnumSet.of(TestEnum.TEST1, TestEnum.TEST2);
+        Assertions.assertTrue(SetUtil.containsAny(first, EnumSet.of(TestEnum.TEST2)));
+        Assertions.assertFalse(SetUtil.containsAny(first, EnumSet.of(TestEnum.TEST3)));
+        Assertions.assertFalse(SetUtil.containsAny(EnumSet.noneOf(TestEnum.class), first));
+    }
+
+    @Test
     void enumSetCollectorTest()
     {
         final var result = Arrays.stream(TestEnum.values()).collect(SetUtil.toImmutableEnumSet(TestEnum.class));

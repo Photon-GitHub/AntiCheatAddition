@@ -5,6 +5,7 @@ import de.photon.anticheataddition.util.datastructure.statistics.DoubleStatistic
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.List;
 
 class BatchPreprocessorTest
@@ -31,6 +32,13 @@ class BatchPreprocessorTest
         Assertions.assertEquals(List.of(Pair.of(1, 2), Pair.of(3, 4), Pair.of(5, 6)), BatchPreprocessors.zipToPairs(List.of(1, 2, 3, 4, 5, 6)));
         // Last element ignore.
         Assertions.assertEquals(List.of(Pair.of(1, 2), Pair.of(3, 4), Pair.of(5, 6)), BatchPreprocessors.zipToPairs(List.of(1, 2, 3, 4, 5, 6, 7)));
+    }
+
+    @Test
+    void nullValuesKeepTheirPairPositions()
+    {
+        Assertions.assertEquals(List.of(Pair.of(null, 1), Pair.of(2, null)),
+                                BatchPreprocessors.zipToPairs(Arrays.asList(null, 1, 2, null, 3)));
     }
 
     @Test

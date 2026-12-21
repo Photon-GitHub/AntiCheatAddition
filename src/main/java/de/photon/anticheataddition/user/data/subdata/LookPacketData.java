@@ -5,7 +5,6 @@ import com.github.retrooper.packetevents.event.PacketListenerAbstract;
 import com.github.retrooper.packetevents.event.PacketListenerPriority;
 import com.github.retrooper.packetevents.event.PacketReceiveEvent;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
-import com.google.common.collect.ImmutableList;
 import com.google.common.primitives.Doubles;
 import de.photon.anticheataddition.modules.checks.scaffold.ScaffoldRotation;
 import de.photon.anticheataddition.user.User;
@@ -31,8 +30,7 @@ import java.util.Optional;
  * In order to reason about user behaviour we convert those absolutes into
  * <b>deltas</b> – the signed change between two consecutive packets.<br/>
  * Each tick (≤50ms) we accumulate all packet–local deltas into a single
- * {@link AngleDelta}. That drastically simplifies downstream processing while
- * still preserving the raw delta values via {@link #snapshot()}.
+ * {@link AngleDelta}.
  * <p>
  * The last {@value #BUFFER_CAPACITY} accumulated deltas (≈1s @20TPS) are
  * retained in a ring‑buffer. Thread‑safety for multi‑threaded
@@ -51,22 +49,10 @@ public final class LookPacketData
 
     /* ---------- storage ---------- */
 
-    private final RingBuffer<AngleDelta> deltaBuffer = new RingBuffer<>(BUFFER_CAPACITY, AngleDelta.ZERO);
+    // Timestamp zero keeps the shared placeholder outside the merge and statistics windows.
+    private final RingBuffer<AngleDelta> deltaBuffer = new RingBuffer<>(BUFFER_CAPACITY, new AngleDelta(0L, 0f, 0f, 0d));
 
     /* ---------- public API ---------- */
-
-    /**
-     * An immutable view of all currently stored deltas (oldest → newest).
-     * <p>
-     * The returned list is safe to iterate over without further locking but
-     * represents a <i>snapshot</i>; it is not updated after the call.
-     */
-    public List<AngleDelta> snapshot()
-    {
-        synchronized (deltaBuffer) {
-            return ImmutableList.copyOf(deltaBuffer);
-        }
-    }
 
     /**
      * Computes aggregated statistics (sum, variance, list) of all rotation
@@ -105,17 +91,15 @@ public final class LookPacketData
     public static class AngleDelta
     {
         /** Time at which this delta was created (ms since epoch). */
-        long timestamp = System.currentTimeMillis();
+        long timestamp;
 
         @NonFinal float deltaYaw;
         @NonFinal float deltaPitch;
         @NonFinal double magnitude;
 
-        /** Empty delta used as ring‑buffer placeholder. */
-        static final AngleDelta ZERO = new AngleDelta(0f, 0f, 0d);
-
-        private AngleDelta(float deltaYaw, float deltaPitch, double magnitude)
+        private AngleDelta(long timestamp, float deltaYaw, float deltaPitch, double magnitude)
         {
+            this.timestamp = timestamp;
             this.deltaYaw = deltaYaw;
             this.deltaPitch = deltaPitch;
             this.magnitude = magnitude;
@@ -195,7 +179,7 @@ public final class LookPacketData
             final float deltaPitch = (float) MathUtil.absDiff(rotation.pitch(), lastPitch);
             final double magnitude = MathUtil.getAngleBetweenRotations(lastYaw, lastPitch, rotation.yaw(), rotation.pitch());
 
-            final AngleDelta delta = new AngleDelta(deltaYaw, deltaPitch, magnitude);
+            final AngleDelta delta = new AngleDelta(System.currentTimeMillis(), deltaYaw, deltaPitch, magnitude);
             final RingBuffer<AngleDelta> buffer = user.getLookPacketData().deltaBuffer;
 
             /* ----------- store / merge ----------- */

@@ -2,6 +2,7 @@ package de.photon.anticheataddition.util.datastructure.batch;
 
 import com.google.common.base.Preconditions;
 import com.google.common.eventbus.EventBus;
+import com.google.common.eventbus.Subscribe;
 import de.photon.anticheataddition.modules.ConfigLoading;
 import de.photon.anticheataddition.modules.ViolationModule;
 import de.photon.anticheataddition.user.User;
@@ -18,7 +19,7 @@ import java.util.Set;
  * <p>
  * As the {@link Batch.Snapshot}s can be received asynchronously, thread safety is important.
  */
-public abstract sealed class BatchProcessor<T> implements ConfigLoading permits AsyncBatchProcessor, SyncBatchProcessor, VirtualThreadBatchProcessor
+public abstract class BatchProcessor<T> implements ConfigLoading
 {
     @Getter private final ViolationModule module;
 
@@ -41,18 +42,18 @@ public abstract sealed class BatchProcessor<T> implements ConfigLoading permits 
     public final void enable()
     {
         for (var eventBus : eventBusses) eventBus.register(this);
-        this.subEnable();
     }
 
     public final void disable()
     {
         for (var eventBus : eventBusses) eventBus.unregister(this);
-        this.subDisable();
     }
 
-    protected void subEnable() {}
-
-    protected void subDisable() {}
+    @Subscribe
+    public final void receive(Batch.Snapshot<T> snapshot)
+    {
+        this.processBatch(snapshot.user(), snapshot.values());
+    }
 
     @Override
     public String getConfigString()

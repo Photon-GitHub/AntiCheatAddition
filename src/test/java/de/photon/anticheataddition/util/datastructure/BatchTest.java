@@ -4,7 +4,7 @@ import com.google.common.eventbus.EventBus;
 import de.photon.anticheataddition.Dummy;
 import de.photon.anticheataddition.user.User;
 import de.photon.anticheataddition.util.datastructure.batch.Batch;
-import de.photon.anticheataddition.util.datastructure.batch.SyncBatchProcessor;
+import de.photon.anticheataddition.util.datastructure.batch.BatchProcessor;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -21,6 +21,29 @@ class BatchTest
     static void setup()
     {
         Dummy.mockAntiCheatAddition();
+    }
+
+    @Test
+    void subscriberCanStartNextBatch()
+    {
+        final var bus = new EventBus();
+        final var batch = new Batch<String>(bus, Dummy.mockUser(), 2);
+        final var received = new ArrayList<List<String>>();
+        final var processor = new BatchProcessor<String>(Dummy.mockViolationModule("Inventory"), Set.of(bus))
+        {
+            @Override
+            public void processBatch(User user, List<String> values)
+            {
+                received.add(values);
+                if (received.size() == 1) batch.addDataPoint("third");
+            }
+        };
+        processor.enable();
+        batch.addDataPoint("first");
+        batch.addDataPoint("second");
+        batch.addDataPoint("fourth");
+        Assertions.assertEquals(List.of(List.of("first", "second"), List.of("third", "fourth")), received);
+        Assertions.assertEquals("fourth", batch.peekLastAdded());
     }
 
     @Test
@@ -70,7 +93,7 @@ class BatchTest
         final var output = new ArrayList<String>();
         final int batchSize = 3;
 
-        final var batchProcessor = new SyncBatchProcessor<String>(Dummy.mockViolationModule("Inventory"), Set.of(testBus))
+        final var batchProcessor = new BatchProcessor<String>(Dummy.mockViolationModule("Inventory"), Set.of(testBus))
         {
             @Override
             public void processBatch(User user, List<String> batch)
@@ -82,12 +105,11 @@ class BatchTest
         batchProcessor.enable();
 
         final var batch = new Batch<String>(testBus, Dummy.mockUser(), batchSize);
-        testBus.register(batchProcessor);
 
         for (int i = 0, n = 2 * batchSize; i < n; ++i) batch.addDataPoint(String.valueOf(i));
 
         Assertions.assertIterableEquals(expected, output);
-        testBus.unregister(batchProcessor);
+        batchProcessor.disable();
 
         for (int i = 0, n = 2 * batchSize; i < n; ++i) batch.addDataPoint("Test");
 

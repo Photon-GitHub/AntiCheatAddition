@@ -1,6 +1,7 @@
 package de.photon.anticheataddition.util.datastructure;
 
 
+import de.photon.anticheataddition.util.datastructure.statistics.DoubleStatistics;
 import de.photon.anticheataddition.util.datastructure.statistics.MovingDoubleStatistics;
 import de.photon.anticheataddition.util.datastructure.statistics.MovingLongStatistics;
 import org.junit.jupiter.api.Assertions;
@@ -11,6 +12,29 @@ import java.util.stream.IntStream;
 class MovingStatisticsTest
 {
     private static final double DELTA = 0.001;
+
+    @Test
+    void fractionalSamplesSurviveWraparound()
+    {
+        final var stats = new MovingDoubleStatistics(2);
+        stats.add(1.25);
+        stats.add(2.5);
+        stats.add(3.75);
+        Assertions.assertEquals(6.25, stats.getSum());
+        Assertions.assertEquals(3.125, stats.getAverage());
+    }
+
+    @Test
+    void combinePreservesRoundingCorrection()
+    {
+        final var first = new DoubleStatistics();
+        final var second = new DoubleStatistics();
+        first.accept(-1e16);
+        second.accept(1e16);
+        second.accept(3);
+        first.combine(second);
+        Assertions.assertEquals(3, first.getSum());
+    }
 
     @Test
     void MovingStatisticsNegativeTest()

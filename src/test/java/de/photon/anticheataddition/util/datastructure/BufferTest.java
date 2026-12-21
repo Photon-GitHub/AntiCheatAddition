@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.NoSuchElementException;
 
 class BufferTest
 {
@@ -133,8 +134,8 @@ class BufferTest
 
         // Test exceptions when removing from an empty buffer.
         buffer.clear();
-        Assertions.assertThrows(IllegalStateException.class, buffer::removeFirst, "Expected exception when calling removeFirst on an empty buffer");
-        Assertions.assertThrows(IllegalStateException.class, buffer::removeLast, "Expected exception when calling removeLast on an empty buffer");
+        Assertions.assertThrows(NoSuchElementException.class, buffer::removeFirst, "Expected exception when calling removeFirst on an empty buffer");
+        Assertions.assertThrows(NoSuchElementException.class, buffer::removeLast, "Expected exception when calling removeLast on an empty buffer");
     }
 
     @Test

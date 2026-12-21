@@ -39,7 +39,7 @@ public final class MovingDoubleStatistics
     /**
      * This method adds a new datapoint to the floating sum and average.
      */
-    public void add(long value)
+    public void add(double value)
     {
         final int effIndex = index.getAndIncrement();
         // Remove the overwritten element from the sum

@@ -25,8 +25,7 @@ public final class SetUtil
      */
     public static <T> boolean containsAny(Set<T> searchFor, Set<T> toBeSearched)
     {
-        for (T t : searchFor) if (toBeSearched.contains(t)) return true;
-        return false;
+        return !Collections.disjoint(toBeSearched, searchFor);
     }
 
     /**

@@ -6,6 +6,7 @@ import de.photon.anticheataddition.user.User;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Unmodifiable;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -44,9 +45,10 @@ public class Batch<T>
         this.values[this.index++] = value;
 
         if (this.index >= this.values.length) {
-            eventBus.post(new Snapshot<>(this));
-            // Clear the batch.
+            final var snapshot = new Snapshot<>(this);
+            // A synchronous subscriber may add data to the next batch.
             this.clear();
+            eventBus.post(snapshot);
         }
     }
 
@@ -63,12 +65,11 @@ public class Batch<T>
     }
 
     /**
-     * Clears the {@link Batch} by setting the write-index to 0.
-     * This will make any newly added data-points overwrite the currently present data.
+     * Releases buffered values while preserving {@link #peekLastAdded()}.
      */
     public synchronized void clear()
     {
-        // No synchronization is needed as we only perform one write operation.
+        Arrays.fill(values, 0, index, null);
         this.index = 0;
     }
 

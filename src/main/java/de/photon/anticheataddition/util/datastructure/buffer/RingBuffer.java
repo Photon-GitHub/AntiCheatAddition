@@ -6,6 +6,7 @@ import lombok.Getter;
 import java.util.AbstractList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.NoSuchElementException;
 
 /**
  * A ring buffer that overwrites the oldest data once it is full.
@@ -93,7 +94,7 @@ public class RingBuffer<T> extends AbstractList<T> implements List<T>
     @Override
     public T removeFirst()
     {
-        if (size == 0) throw new IllegalStateException("Buffer is empty");
+        if (size == 0) throw new NoSuchElementException("Buffer is empty");
         final int idx = tail.getAndIncrement();
         final T elem = array[idx];
         onForget(elem);
@@ -106,7 +107,7 @@ public class RingBuffer<T> extends AbstractList<T> implements List<T>
     @Override
     public T removeLast()
     {
-        if (size == 0) throw new IllegalStateException("Buffer is empty");
+        if (size == 0) throw new NoSuchElementException("Buffer is empty");
         // Decrement head to get the index of the last element.
         head.decrement();
         final int idx = head.get();

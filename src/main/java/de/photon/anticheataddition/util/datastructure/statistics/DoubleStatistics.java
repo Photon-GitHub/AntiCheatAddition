@@ -55,7 +55,7 @@ public final class DoubleStatistics implements DoubleConsumer
         count += other.count;
         simpleSum += other.simpleSum;
         sumWithCompensation(other.sum);
-        sumWithCompensation(other.sumCompensation);
+        sumWithCompensation(-other.sumCompensation);
         min = Math.min(min, other.min);
         max = Math.max(max, other.max);
     }
@@ -107,8 +107,8 @@ public final class DoubleStatistics implements DoubleConsumer
      */
     public double getSum()
     {
-        // Better error bounds to add both terms as the final sum
-        double tmp = sum + sumCompensation;
+        // Subtract the accumulated rounding error.
+        double tmp = sum - sumCompensation;
         if (Double.isNaN(tmp) && Double.isInfinite(simpleSum))
             // If the compensated sum is spuriously NaN from
             // accumulating one or more same-signed infinite values,

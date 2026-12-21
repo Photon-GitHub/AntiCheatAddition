@@ -23,14 +23,11 @@ public final class BatchPreprocessors
      */
     public static <T> List<Pair<T, T>> zipToPairs(List<T> input)
     {
-        final List<Pair<T, T>> output = new ArrayList<>(input.size());
-        T last = null;
-        for (T t : input) {
-            if (last == null) last = t;
-            else {
-                output.add(Pair.of(last, t));
-                last = null;
-            }
+        final int pairCount = input.size() / 2;
+        final List<Pair<T, T>> output = new ArrayList<>(pairCount);
+        final Iterator<T> iterator = input.iterator();
+        for (int i = 0; i < pairCount; ++i) {
+            output.add(Pair.of(iterator.next(), iterator.next()));
         }
         return output;
     }
@@ -108,9 +105,9 @@ public final class BatchPreprocessors
      */
     public static <T, U> List<U> combineTwoObjectsToEnd(List<T> input, BiFunction<T, T, U> combiner)
     {
-        if (input.isEmpty()) return List.of();
+        if (input.size() < 2) return List.of();
 
-        final List<U> output = new ArrayList<>(input.size());
+        final List<U> output = new ArrayList<>(input.size() - 1);
         final Iterator<T> iterator = input.iterator();
         T old = iterator.next();
         T current;

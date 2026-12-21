@@ -65,7 +65,7 @@ public class LabyProtocolUtil
 
     private static void sendPayload(Player player, byte[] payload)
     {
-        final var channel = MessageChannel.LABYMOD_CHANNEL.getChannel().orElseThrow(() -> new IllegalStateException("LabyMod channel not found"));
+        final var channel = MessageChannel.LABYMOD_CHANNEL.getChannel().orElseThrow();
         final var messageWrapper = new WrapperPlayServerPluginMessage(channel, payload);
         PacketEvents.getAPI().getPlayerManager().sendPacket(player, messageWrapper);
     }

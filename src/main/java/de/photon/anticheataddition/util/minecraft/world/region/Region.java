@@ -1,13 +1,13 @@
 package de.photon.anticheataddition.util.minecraft.world.region;
 
+import com.github.retrooper.packetevents.protocol.world.BoundingBox;
 import com.google.common.base.Preconditions;
-import de.photon.anticheataddition.util.mathematics.AxisAlignedBB;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.jetbrains.annotations.NotNull;
 
-public record Region(@NotNull World world, @NotNull AxisAlignedBB regionBox)
+public record Region(@NotNull World world, @NotNull BoundingBox regionBox)
 {
     public Region
     {
@@ -16,13 +16,8 @@ public record Region(@NotNull World world, @NotNull AxisAlignedBB regionBox)
 
     public Region(final World world, final double x1, final double z1, final double x2, final double z2)
     {
-        this(world, new AxisAlignedBB(Double.min(x1, x2),
-                                      Double.NEGATIVE_INFINITY,
-                                      Double.min(z1, z2),
-                                      //
-                                      Double.max(x1, x2),
-                                      Double.POSITIVE_INFINITY,
-                                      Double.max(z1, z2)));
+        this(world, new BoundingBox(x1, Double.NEGATIVE_INFINITY, z1,
+                                    x2, Double.POSITIVE_INFINITY, z2));
     }
 
     /**
@@ -50,11 +45,10 @@ public record Region(@NotNull World world, @NotNull AxisAlignedBB regionBox)
      * Determines whether a {@link Location} is inside this {@link Region}
      *
      * @param location the {@link Location} that should be checked if it lies inside this {@link Region}
-     *
      * @return if the given {@link Location} is inside this {@link Region}.
      */
     public boolean isInsideRegion(@NotNull final Location location)
     {
-        return this.world.equals(location.getWorld()) && regionBox.isVectorInside(location.toVector());
+        return this.world.equals(location.getWorld()) && regionBox.contains(location.getX(), location.getY(), location.getZ());
     }
 }

@@ -1,5 +1,6 @@
 package de.photon.anticheataddition.util.mathematics;
 
+import com.github.retrooper.packetevents.protocol.world.BoundingBox;
 import com.google.common.base.Preconditions;
 import de.photon.anticheataddition.util.minecraft.world.material.MaterialUtil;
 import lombok.Getter;
@@ -101,11 +102,11 @@ public enum Hitbox
         }
 
         /**
-         * Constructs an {@link AxisAlignedBB} based on this {@link HitboxLocation}.
+         * Constructs a {@link BoundingBox} based on this {@link HitboxLocation}.
          */
-        public AxisAlignedBB createBoundingBox()
+        public BoundingBox createBoundingBox()
         {
-            return new AxisAlignedBB(
+            return new BoundingBox(
                     location.getX() - this.hitbox.offsetX, location.getY(), location.getZ() - this.hitbox.offsetZ,
                     location.getX() + this.hitbox.offsetX, location.getY() + this.hitbox.height, location.getZ() + this.hitbox.offsetZ
             );

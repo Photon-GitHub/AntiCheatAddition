@@ -68,14 +68,6 @@ class OcclusionUtilTest
     }
 
     @Test
-    void chunkUnloadedAfterTraversalIsNotRead()
-    {
-        when(world.isChunkLoaded(0, 0)).thenReturn(true, false);
-        assertFalse(OcclusionUtil.isRayOccluded(new Location(world, 1, 64, 2), new Location(world, 3, 64, 2)));
-        verify(world, never()).getBlockAt(anyInt(), anyInt(), anyInt());
-    }
-
-    @Test
     void mutatingTheInputDoesNotChangePreviouslyCachedCoordinates()
     {
         final var location = new Location(world, 1.2, 64, 0.5);

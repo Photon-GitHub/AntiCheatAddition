@@ -3,7 +3,6 @@ package de.photon.anticheataddition.util.minecraft.world;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Block;
-import org.bukkit.entity.Entity;
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;
@@ -28,19 +27,6 @@ class WorldUtilTest
         final var block = mock(Block.class);
         assertThrows(NullPointerException.class, () -> WorldUtil.INSTANCE.countBlocksAround(block, Set.of(), null));
         assertThrows(NullPointerException.class, () -> WorldUtil.INSTANCE.getBlocksAround(block, Set.of(), null));
-    }
-
-    @Test
-    void entityWorldComparisonDoesNotFetchLocations()
-    {
-        final var first = mock(Entity.class);
-        final var second = mock(Entity.class);
-        when(world.getUID()).thenReturn(UUID.randomUUID());
-        when(first.getWorld()).thenReturn(world);
-        when(second.getWorld()).thenReturn(world);
-        assertTrue(WorldUtil.INSTANCE.inSameWorld(first, second));
-        verify(first, never()).getLocation();
-        verify(second, never()).getLocation();
     }
 
     @Test

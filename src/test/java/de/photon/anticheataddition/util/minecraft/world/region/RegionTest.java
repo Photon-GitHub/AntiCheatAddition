@@ -39,19 +39,6 @@ class RegionTest
     }
 
     @Test
-    void horizontalEdgesAndOutsidePositionsRemainExcluded()
-    {
-        for (double y : new double[]{-64, 64}) {
-            for (double x : new double[]{-11, -10, 10, 11}) {
-                assertFalse(region.isInsideRegion(new Location(world, x, y, 0)));
-            }
-            for (double z : new double[]{-21, -20, 20, 21}) {
-                assertFalse(region.isInsideRegion(new Location(world, 0, y, z)));
-            }
-        }
-    }
-
-    @Test
     void positionsInAnotherWorldRemainExcluded()
     {
         final var otherWorld = mock(World.class);

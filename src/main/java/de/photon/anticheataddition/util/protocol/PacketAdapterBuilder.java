@@ -16,6 +16,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.Set;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -54,9 +55,14 @@ public final class PacketAdapterBuilder
             // If the timeout is smaller than or equal to 0, wait indefinitely.
             return timeout <= 0 ? Boolean.TRUE.equals(Bukkit.getScheduler().callSyncMethod(AntiCheatAddition.getInstance(), task).get()) : Boolean.TRUE.equals(Bukkit.getScheduler().callSyncMethod(AntiCheatAddition.getInstance(), task).get(timeout, unit));
 
-        } catch (InterruptedException | ExecutionException e) {
-            Log.error("Unable to complete the synchronous calculations.", e);
+        } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+            Log.error("Interrupted while waiting for synchronous calculations.", e);
+        } catch (ExecutionException e) {
+            Log.error("Unable to complete the synchronous calculations.", e);
+        } catch (CancellationException ignored) {
+            // The scheduler can cancel pending tasks during shutdown.
+            return false;
         } catch (TimeoutException e) {
             Log.severe(() -> "Unable to finish synchronous calculations. If this message appears frequently please consider upgrading your server.");
         }
@@ -72,7 +78,7 @@ public final class PacketAdapterBuilder
     {
         Preconditions.checkNotNull(types, "Tried to create PacketAdapterBuilder with null types.");
         Preconditions.checkArgument(!types.isEmpty(), "Tried to create PacketAdapterBuilder without types.");
-        return new PacketAdapterBuilder(module, types);
+        return new PacketAdapterBuilder(module, Set.copyOf(types));
     }
 
     public PacketAdapterBuilder priority(PacketListenerPriority priority)
@@ -82,13 +88,13 @@ public final class PacketAdapterBuilder
         return this;
     }
 
-    public PacketAdapterBuilder onReceiving(BiConsumer<PacketReceiveEvent, User> onReceiving)
+    public PacketAdapterBuilder onReceiving(@NonNull BiConsumer<PacketReceiveEvent, User> onReceiving)
     {
         this.onReceiving = onReceiving;
         return this;
     }
 
-    public PacketAdapterBuilder onSending(BiConsumer<PacketSendEvent, User> onSending)
+    public PacketAdapterBuilder onSending(@NonNull BiConsumer<PacketSendEvent, User> onSending)
     {
         this.onSending = onSending;
         return this;
@@ -97,7 +103,7 @@ public final class PacketAdapterBuilder
     /**
      * This method does not guarantee a valid {@link User} exists and needs to be used for server join protocols.
      */
-    public PacketAdapterBuilder onReceivingRaw(Consumer<PacketReceiveEvent> onReceivingRaw)
+    public PacketAdapterBuilder onReceivingRaw(@NonNull Consumer<PacketReceiveEvent> onReceivingRaw)
     {
         this.onReceivingRaw = onReceivingRaw;
         return this;
@@ -106,7 +112,7 @@ public final class PacketAdapterBuilder
     /**
      * This method does not guarantee a valid {@link User} exists and needs to be used for server join protocols.
      */
-    public PacketAdapterBuilder onSendingRaw(Consumer<PacketSendEvent> onSendingRaw)
+    public PacketAdapterBuilder onSendingRaw(@NonNull Consumer<PacketSendEvent> onSendingRaw)
     {
         this.onSendingRaw = onSendingRaw;
         return this;
@@ -126,13 +132,17 @@ public final class PacketAdapterBuilder
 
     public PacketListenerCommon build()
     {
-        Preconditions.checkArgument(this.onReceiving != null || this.onSending != null || this.onReceivingRaw != null || this.onSendingRaw != null,
-                                    "Tried to create PacketAdapter without receiving or sending actions.");
+        // A built listener must keep its callbacks even if the builder is reused.
+        final var onReceiving = this.onReceiving;
+        final var onSending = this.onSending;
+        final var onReceivingRaw = this.onReceivingRaw;
+        final var onSendingRaw = this.onSendingRaw;
 
-        final boolean hasReceive = this.onReceiving != null;
-        final boolean hasSend = this.onSending != null;
-        final boolean hasReceiveRaw = this.onReceivingRaw != null;
-        final boolean hasSendRaw = this.onSendingRaw != null;
+        final boolean hasReceive = onReceiving != null;
+        final boolean hasSend = onSending != null;
+        final boolean hasReceiveRaw = onReceivingRaw != null;
+        final boolean hasSendRaw = onSendingRaw != null;
+        Preconditions.checkArgument(hasReceive || hasSend || hasReceiveRaw || hasSendRaw, "Tried to create PacketAdapter without receiving or sending actions.");
 
         // Enumerate all the different possibilities for improved performance.
         if (hasReceive && hasSend && hasReceiveRaw && hasSendRaw) {

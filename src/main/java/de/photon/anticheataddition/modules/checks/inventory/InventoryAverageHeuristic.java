@@ -25,7 +25,7 @@ public final class InventoryAverageHeuristic extends ViolationModule
     }
 
     /**
-     * Scores the Bukkit click delays after outlier removal. The variance helper computes
+     * Scores the Bukkit click delays after outlier removal. The score uses
      * the sum of squared deviations, so the scale depends on the number of delays.
      * Misclicks carry over when the score is too low to flag.
      */
@@ -45,25 +45,25 @@ public final class InventoryAverageHeuristic extends ViolationModule
         final long[] delays = DataUtil.removeOutliers(2, raw);
         final long misses = counter.getCounter();
         final double averageMillis = DataUtil.average(delays);
-        final double variance = DataUtil.variance(averageMillis, delays);
-        final int vl = calculateVl(variance, averageMillis, misses);
+        final double sumOfSquaredDeviations = DataUtil.sumOfSquaredDeviations(averageMillis, delays);
+        final int vl = calculateVl(sumOfSquaredDeviations, averageMillis, misses);
 
-        Log.finer(() -> "Inventory-Debug | Player: %s | Average-Heuristics | (VAR: %f | AVG: %f | MISS: %d | VL: %d)".formatted(user.getPlayer().getName(), variance, averageMillis, misses, vl));
+        Log.finer(() -> "Inventory-Debug | Player: %s | Average-Heuristics | (SSD: %f | AVG: %f | MISS: %d | VL: %d)".formatted(user.getPlayer().getName(), sumOfSquaredDeviations, averageMillis, misses, vl));
         if (vl <= 0) return;
 
         final int addedVl = Math.min(vl, 70);
         getManagement().flag(Flag.of(user)
                                  .setAddedVl(addedVl)
-                                 .setDebug(() -> "Inventory-Debug | Player: %s has constant click delays. (VAR: %f | AVG: %f | MISS: %d | VL: %d)".formatted(user.getPlayer().getName(), variance, averageMillis, misses, addedVl)));
+                                 .setDebug(() -> "Inventory-Debug | Player: %s has constant click delays. (SSD: %f | AVG: %f | MISS: %d | VL: %d)".formatted(user.getPlayer().getName(), sumOfSquaredDeviations, averageMillis, misses, addedVl)));
         counter.setToZero();
     }
 
-    private static int calculateVl(double variance, double averageMillis, long misses)
+    private static int calculateVl(double sumOfSquaredDeviations, double averageMillis, long misses)
     {
         // Shorter average delays increase the weight. The curve approaches 0.5 for slow clicks.
         final double averageTicks = averageMillis / 50;
         final double weight = -1.3 * Math.tanh(0.15 * averageTicks - 1) + 1.8;
-        final double score = 40000 / (variance + 1) * weight / (misses + 1);
+        final double score = 40000 / (sumOfSquaredDeviations + 1) * weight / (misses + 1);
         return (int) (score - 25);
     }
 

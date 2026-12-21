@@ -60,6 +60,8 @@ class MathUtilTest
     @Test
     void testGaussianSum()
     {
+        assertEquals(1_250_025_000L, MathUtil.gaussianSumFormulaTo(50_000));
+        assertEquals(2_305_843_008_139_952_128L, MathUtil.gaussianSumFormulaTo(Integer.MAX_VALUE));
         int sum = 0;
         for (int i = 0; i < 100; ++i) {
             sum += i;

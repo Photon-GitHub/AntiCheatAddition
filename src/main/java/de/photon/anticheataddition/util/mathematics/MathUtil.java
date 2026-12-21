@@ -10,7 +10,7 @@ public final class MathUtil
     /**
      * Simple method to calculate the absolute offset of two numbers.
      *
-     * @return the absolute offset, always positive or 0 if the numbers are equal.
+     * @return the absolute difference, which wraps to a negative value if it exceeds {@link Integer#MAX_VALUE}
      */
     public static int absDiff(final int a, final int b)
     {
@@ -21,7 +21,7 @@ public final class MathUtil
     /**
      * Simple method to calculate the absolute offset of two numbers.
      *
-     * @return the absolute offset, always positive or 0 if the numbers are equal.
+     * @return the absolute difference, which wraps to a negative value if it exceeds {@link Long#MAX_VALUE}
      */
     public static long absDiff(final long a, final long b)
     {
@@ -51,9 +51,9 @@ public final class MathUtil
      *
      * @param n the maximum number to sum to (0, 1, 2, 3, 4, ..., n)
      */
-    public static int gaussianSumFormulaTo(final int n)
+    public static long gaussianSumFormulaTo(final int n)
     {
-        return (n * (n + 1)) >> 1;
+        return (long) n * (n + 1L) / 2;
     }
 
     /**

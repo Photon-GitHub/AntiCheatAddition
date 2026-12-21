@@ -106,7 +106,7 @@ public final class DataUtil {
      * @param value     the observed value
      * @return the squared difference {@code (value - reference)^2}
      */
-    public static double variance(final double reference, final double value)
+    public static double squaredDeviation(final double reference, final double value)
     {
         final double error = value - reference;
         return error * error;
@@ -119,10 +119,10 @@ public final class DataUtil {
      * @param data      the int values to evaluate
      * @return the sum of squared differences
      */
-    public static double variance(double reference, int... data)
+    public static double sumOfSquaredDeviations(double reference, int... data)
     {
         double sum = 0.0;
-        for (int datum : data) sum += variance(reference, datum);
+        for (int datum : data) sum += squaredDeviation(reference, datum);
         return sum;
     }
 
@@ -133,10 +133,10 @@ public final class DataUtil {
      * @param data      the long values to evaluate
      * @return the sum of squared differences
      */
-    public static double variance(double reference, long... data)
+    public static double sumOfSquaredDeviations(double reference, long... data)
     {
         double sum = 0.0;
-        for (long datum : data) sum += variance(reference, datum);
+        for (long datum : data) sum += squaredDeviation(reference, datum);
         return sum;
     }
 
@@ -147,10 +147,10 @@ public final class DataUtil {
      * @param data      the double values to evaluate
      * @return the sum of squared differences
      */
-    public static double variance(double reference, double... data)
+    public static double sumOfSquaredDeviations(double reference, double... data)
     {
         double sum = 0.0;
-        for (double datum : data) sum += variance(reference, datum);
+        for (double datum : data) sum += squaredDeviation(reference, datum);
         return sum;
     }
 
@@ -267,7 +267,7 @@ public final class DataUtil {
     public static double sampleStandardDeviation(final double[] values)
     {
         if (values.length < 2) return Double.NaN;
-        return Math.sqrt(variance(average(values), values) / (values.length - 1D));
+        return Math.sqrt(sumOfSquaredDeviations(average(values), values) / (values.length - 1D));
     }
 
     /** Pearson correlation; returns zero when fewer than two pairs or a constant series provide no evidence. */
@@ -308,7 +308,7 @@ public final class DataUtil {
             secondVariance += centeredSecond * centeredSecond;
         }
 
-        final double denominator = Math.sqrt(firstVariance * secondVariance);
+        final double denominator = Math.sqrt(firstVariance) * Math.sqrt(secondVariance);
         return denominator <= 1E-12D ? 0D : Math.clamp(covariance / denominator, -1D, 1D);
     }
 

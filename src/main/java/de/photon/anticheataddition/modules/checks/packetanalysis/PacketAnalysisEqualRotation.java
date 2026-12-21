@@ -9,7 +9,6 @@ import de.photon.anticheataddition.util.protocol.PacketAdapterBuilder;
 import de.photon.anticheataddition.util.protocol.PacketEventUtils;
 import de.photon.anticheataddition.user.User;
 import de.photon.anticheataddition.user.data.TimeKey;
-import de.photon.anticheataddition.util.datastructure.SetUtil;
 import de.photon.anticheataddition.util.minecraft.world.material.MaterialUtil;
 import de.photon.anticheataddition.util.violationlevels.Flag;
 import de.photon.anticheataddition.util.violationlevels.ViolationLevelManagement;
@@ -36,7 +35,7 @@ public final class PacketAnalysisEqualRotation extends ViolationModule implement
     {
         return ServerVersion.is18() &&
                user.getClientVersion() != ServerVersion.MC18 &&
-               SetUtil.containsAny(user.getHitboxLocation().getPartiallyIncludedMaterials(), MaterialUtil.INSTANCE.getChangedHitboxMaterials());
+               user.getHitboxLocation().anyMaterialMatches(MaterialUtil.INSTANCE.getChangedHitboxMaterials()::contains);
     }
 
     @Override

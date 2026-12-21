@@ -1,7 +1,6 @@
 package de.photon.anticheataddition.util.mathematics;
 
 import com.google.common.base.Preconditions;
-import de.photon.anticheataddition.util.datastructure.SetUtil;
 import de.photon.anticheataddition.util.minecraft.world.material.MaterialUtil;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -15,7 +14,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Set;
+import java.util.function.Predicate;
 
 import static org.bukkit.util.NumberConversions.floor;
 
@@ -117,29 +116,28 @@ public enum Hitbox
          */
         public boolean isInLiquids()
         {
-            return getPartiallyIncludedBlocks().stream().map(Block::getType).anyMatch(MaterialUtil.INSTANCE::isLiquid);
+            return anyMaterialMatches(MaterialUtil.INSTANCE::isLiquid);
         }
 
         /**
-         * Gets all the {@link Material}s that this {@link HitboxLocation} is partially inside.
+         * Looks up each block at most once and stops at the first matching material.
          */
-        public Set<Material> getPartiallyIncludedMaterials()
-        {
-            return getPartiallyIncludedBlocks().stream().map(Block::getType).collect(SetUtil.toImmutableEnumSet(Material.class));
-        }
-
-        /**
-         * Gets all the {@link Block}s that this {@link HitboxLocation} is partially inside.
-         */
-        public List<Block> getPartiallyIncludedBlocks()
+        public boolean anyMaterialMatches(Predicate<Material> predicate)
         {
             final var world = Preconditions.checkNotNull(location.getWorld(), "Tried to get blocks from null world.");
-            return getPartiallyIncludedLocations().stream().map(world::getBlockAt).toList();
+
+            for (var position : getPartiallyIncludedLocations()) {
+                if (predicate.test(world.getBlockAt(position).getType())) return true;
+            }
+            return false;
         }
 
+        /**
+         * Enumerates block coordinates without loading blocks from the world.
+         */
         public List<Location> getPartiallyIncludedLocations()
         {
-            final var locations = new ArrayList<Location>();
+            final var locations = new ArrayList<Location>(12);
             final var world = location.getWorld();
 
             final int minX = floor(location.getX() - hitbox.offsetX);

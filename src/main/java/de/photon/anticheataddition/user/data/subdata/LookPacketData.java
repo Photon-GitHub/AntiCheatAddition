@@ -55,7 +55,7 @@ public final class LookPacketData
     /* ---------- public API ---------- */
 
     /**
-     * Computes aggregated statistics (sum, variance, list) of all rotation
+     * Computes aggregated statistics (sum, sum of squared deviations, list) of all rotation
      * magnitudes that occurred within the configured time‑window.
      */
     public Optional<ScaffoldAngleInfo> calculateRecentAngleStatistics()
@@ -73,11 +73,11 @@ public final class LookPacketData
         if (magnitudes.length == 0) return Optional.empty();
 
         final DoubleSummaryStatistics stats = Arrays.stream(magnitudes).summaryStatistics();
-        final double variance = DataUtil.variance(stats.getAverage(), magnitudes);
+        final double sumOfSquaredDeviations = DataUtil.sumOfSquaredDeviations(stats.getAverage(), magnitudes);
 
-        Log.finer(() -> "Scaffold-Debug | AngleSum: %.3f | AngleVariance: %.3f | Mean: %.3f | Max: %.3f".formatted(stats.getSum(), variance, stats.getAverage(), stats.getMax()));
+        Log.finer(() -> "Scaffold-Debug | AngleSum: %.3f | AngleSumOfSquaredDeviations: %.3f | Mean: %.3f | Max: %.3f".formatted(stats.getSum(), sumOfSquaredDeviations, stats.getAverage(), stats.getMax()));
 
-        return Optional.of(new ScaffoldAngleInfo(stats.getSum(), variance, Doubles.asList(magnitudes)));
+        return Optional.of(new ScaffoldAngleInfo(stats.getSum(), sumOfSquaredDeviations, Doubles.asList(magnitudes)));
     }
 
     /* --------------------------------------------------------------------- */
@@ -121,7 +121,7 @@ public final class LookPacketData
      * analysis while still offering convenience fields.
      */
     public record ScaffoldAngleInfo(double deltaAngleChangeSum,
-                                    double deltaAngleVariance,
+                                    double deltaAngleSumOfSquaredDeviations,
                                     List<Double> deltaAngleMagnitudes)
     {
     }

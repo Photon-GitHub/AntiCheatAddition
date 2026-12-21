@@ -1,16 +1,27 @@
 package de.photon.anticheataddition.util.mathematics;
 
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 
 class HitboxTest
 {
@@ -25,6 +36,50 @@ class HitboxTest
         for (int x : xs) for (int y : ys) for (int z : zs) expected.add(new Vector(x, y, z));
         final var actual = hitbox.getPartiallyIncludedLocations().stream().map(Location::toVector).collect(Collectors.toSet());
         assertEquals(expected, actual);
+    }
+
+    @Test
+    void listingAndIteratingCoordinatesDoNotReadBlocks()
+    {
+        final var world = mock(World.class);
+        final var box = new Hitbox.HitboxLocation(Hitbox.PLAYER, new Location(world, 0, 64.5, 0));
+        final var locations = box.getPartiallyIncludedLocations();
+        final var iterated = new ArrayList<Location>();
+        for (var location : box) iterated.add(location);
+
+        assertEquals(12, locations.size());
+        assertEquals(locations, iterated);
+        verifyNoInteractions(world);
+    }
+
+    @Test
+    void unsuccessfulSearchReadsEachIncludedBlockOnce()
+    {
+        final var world = mock(World.class);
+        final var block = mock(Block.class);
+        when(world.getBlockAt(any(Location.class))).thenReturn(block);
+        when(block.getType()).thenReturn(Material.AIR);
+        final var box = new Hitbox.HitboxLocation(Hitbox.PLAYER, new Location(world, 0, 64.5, 0));
+
+        assertFalse(box.anyMaterialMatches(material -> material == Material.STONE));
+        for (var location : box) {
+            verify(world).getBlockAt(location);
+        }
+        verifyNoMoreInteractions(world);
+    }
+
+    @Test
+    void materialSearchStopsAtFirstMatch()
+    {
+        final var world = mock(World.class);
+        final var block = mock(Block.class);
+        when(world.getBlockAt(new Location(world, -1, 64, -1))).thenReturn(block);
+        when(block.getType()).thenReturn(Material.STONE);
+        final var box = new Hitbox.HitboxLocation(Hitbox.PLAYER, new Location(world, 0, 64, 0));
+
+        assertTrue(box.anyMaterialMatches(material -> material == Material.STONE));
+        verify(world).getBlockAt(new Location(world, -1, 64, -1));
+        verifyNoMoreInteractions(world);
     }
 
     @Test

@@ -3,6 +3,10 @@ package de.photon.anticheataddition.util.mathematics;
 import org.bukkit.Location;
 import org.bukkit.World;
 
+/**
+ * Stores a base world and position. The location constructor ignores yaw and pitch,
+ * and {@link #resetToBase()} leaves the current orientation unchanged.
+ */
 public final class ResetLocation extends Location
 {
     private final World resetWorld;

@@ -15,7 +15,7 @@ public final class ScaffoldRotation extends Module
     // Thresholds in degrees.
     public static final double SIGNIFICANT_YAW_CHANGE = 35;
     private static final double ANGLE_CHANGE_SUM_THRESHOLD = 360;
-    private static final double ANGLE_VARIANCE_THRESHOLD = 70;
+    private static final double ANGLE_SUM_OF_SQUARED_DEVIATIONS_THRESHOLD = 70;
     private static final double ANGLE_SWITCH_THRESHOLD = 20;
 
     private ScaffoldRotation()
@@ -45,9 +45,9 @@ public final class ScaffoldRotation extends Module
             vl += 10;
         }
 
-        // A high variance can mean that the player is sending random rotations or is perfectly aiming at blocks.
-        if (user.getData().counter.scaffoldRotationAngleVarianceFails.conditionallyIncDec(scaffoldAngleInfo.deltaAngleVariance() > ANGLE_VARIANCE_THRESHOLD)) {
-            Log.fine(() -> "Scaffold-Debug | Player: %s sent rotations with very high variance (%.3f).".formatted(user.getPlayer().getName(), scaffoldAngleInfo.deltaAngleVariance()));
+        // A large sum of squared deviations can mean that the player is sending random rotations or is perfectly aiming at blocks.
+        if (user.getData().counter.scaffoldRotationAngleDeviationFails.conditionallyIncDec(scaffoldAngleInfo.deltaAngleSumOfSquaredDeviations() > ANGLE_SUM_OF_SQUARED_DEVIATIONS_THRESHOLD)) {
+            Log.fine(() -> "Scaffold-Debug | Player: %s sent rotations with a large sum of squared deviations (%.3f).".formatted(user.getPlayer().getName(), scaffoldAngleInfo.deltaAngleSumOfSquaredDeviations()));
             vl += 5;
         }
 

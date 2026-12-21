@@ -8,11 +8,11 @@ public sealed interface PingProvider permits LegacyPingProvider, ModernPingProvi
     PingProvider INSTANCE = ServerVersion.MC115.activeIsEarlierOrEqual() ? new LegacyPingProvider() : new ModernPingProvider();
 
     /**
-     * Reflects the real ping of a {@link Player} from the CraftPlayer class or uses the .getPing() method on newer versions.
+     * Gets the server-reported ping of a {@link Player}.
      *
      * @param player the {@link Player} whose ping should be returned.
      *
-     * @return the ping of the player or 0 if an exception is thrown.
+     * @return the player's ping in milliseconds, or 0 if the legacy ping is unavailable.
      */
     int getPing(Player player);
 

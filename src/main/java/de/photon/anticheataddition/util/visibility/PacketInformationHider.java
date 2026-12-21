@@ -8,6 +8,7 @@ import com.github.retrooper.packetevents.protocol.packettype.PacketTypeCommon;
 import com.github.retrooper.packetevents.wrapper.play.server.*;
 import de.photon.anticheataddition.ServerVersion;
 import lombok.Getter;
+import lombok.NonNull;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
 import org.jetbrains.annotations.NotNull;
@@ -34,7 +35,7 @@ public abstract class PacketInformationHider extends PlayerInformationHider impl
                 new PacketListenerAbstract()
                 {
                     @Override
-                    public void onPacketSend(PacketSendEvent event)
+                    public void onPacketSend(@NonNull PacketSendEvent event)
                     {
                         if (!packetTypeSet.contains(event.getPacketType())
                             || event.isCancelled()) return;
@@ -44,7 +45,7 @@ public abstract class PacketInformationHider extends PlayerInformationHider impl
                         final boolean cancelPacket;
                         synchronized (hiddenFromPlayerMap) {
                             // The test for the entityId must happen here in the synchronized block as get only returns a view that might change async.
-                            cancelPacket = hiddenFromPlayerMap.get((Player) event.getPlayer()).stream()
+                            cancelPacket = hiddenFromPlayerMap.get(event.getPlayer()).stream()
                                                               .mapToInt(Player::getEntityId)
                                                               .anyMatch(i -> i == entityId);
                         }

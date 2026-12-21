@@ -20,7 +20,7 @@ import javax.annotation.Nullable;
 
 public final class LivingEntityIdLookup
 {
-    // Track at most 1 millon entities
+    // Track at most 1 million entities
     private static final long MAXIMUM_CACHE_CAPACITY = 1 << 20;
     private static final int MINIMUM_CACHE_CAPACITY = 1 << 11;
     private static final long CACHE_TIME = 20L * 5L;

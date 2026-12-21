@@ -8,6 +8,7 @@ import de.photon.anticheataddition.modules.Module;
 import de.photon.anticheataddition.user.User;
 import de.photon.anticheataddition.util.log.Log;
 import lombok.AccessLevel;
+import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
@@ -22,7 +23,8 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
-public final class PacketAdapterBuilder {
+public final class PacketAdapterBuilder
+{
     @NotNull private final Module module;
     @NotNull private final Set<PacketTypeCommon> types;
 
@@ -134,9 +136,10 @@ public final class PacketAdapterBuilder {
 
         // Enumerate all the different possibilities for improved performance.
         if (hasReceive && hasSend && hasReceiveRaw && hasSendRaw) {
-            return new PacketListenerAbstract(this.priority) {
+            return new PacketListenerAbstract(this.priority)
+            {
                 @Override
-                public void onPacketReceive(PacketReceiveEvent event)
+                public void onPacketReceive(@NonNull PacketReceiveEvent event)
                 {
                     if (!types.contains(event.getPacketType())) return;
                     onReceivingRaw.accept(event);
@@ -144,7 +147,7 @@ public final class PacketAdapterBuilder {
                 }
 
                 @Override
-                public void onPacketSend(PacketSendEvent event)
+                public void onPacketSend(@NonNull PacketSendEvent event)
                 {
                     if (!types.contains(event.getPacketType())) return;
                     onSendingRaw.accept(event);
@@ -152,9 +155,10 @@ public final class PacketAdapterBuilder {
                 }
             };
         } else if (hasReceive && hasSend && hasReceiveRaw) {
-            return new PacketListenerAbstract(this.priority) {
+            return new PacketListenerAbstract(this.priority)
+            {
                 @Override
-                public void onPacketReceive(PacketReceiveEvent event)
+                public void onPacketReceive(@NonNull PacketReceiveEvent event)
                 {
                     if (!types.contains(event.getPacketType())) return;
                     onReceivingRaw.accept(event);
@@ -162,23 +166,24 @@ public final class PacketAdapterBuilder {
                 }
 
                 @Override
-                public void onPacketSend(PacketSendEvent event)
+                public void onPacketSend(@NonNull PacketSendEvent event)
                 {
                     if (!types.contains(event.getPacketType())) return;
                     runPacketSendEventBiConsumer(event, onSending);
                 }
             };
         } else if (hasReceive && hasSend && hasSendRaw) {
-            return new PacketListenerAbstract(this.priority) {
+            return new PacketListenerAbstract(this.priority)
+            {
                 @Override
-                public void onPacketReceive(PacketReceiveEvent event)
+                public void onPacketReceive(@NonNull PacketReceiveEvent event)
                 {
                     if (!types.contains(event.getPacketType())) return;
                     runPacketReceiveEventBiConsumer(event, onReceiving);
                 }
 
                 @Override
-                public void onPacketSend(PacketSendEvent event)
+                public void onPacketSend(@NonNull PacketSendEvent event)
                 {
                     if (!types.contains(event.getPacketType())) return;
                     onSendingRaw.accept(event);
@@ -186,25 +191,27 @@ public final class PacketAdapterBuilder {
                 }
             };
         } else if (hasReceive && hasSend) {
-            return new PacketListenerAbstract(this.priority) {
+            return new PacketListenerAbstract(this.priority)
+            {
                 @Override
-                public void onPacketReceive(PacketReceiveEvent event)
+                public void onPacketReceive(@NonNull PacketReceiveEvent event)
                 {
                     if (!types.contains(event.getPacketType())) return;
                     runPacketReceiveEventBiConsumer(event, onReceiving);
                 }
 
                 @Override
-                public void onPacketSend(PacketSendEvent event)
+                public void onPacketSend(@NonNull PacketSendEvent event)
                 {
                     if (!types.contains(event.getPacketType())) return;
                     runPacketSendEventBiConsumer(event, onSending);
                 }
             };
         } else if (hasReceive && hasReceiveRaw && hasSendRaw) {
-            return new PacketListenerAbstract(this.priority) {
+            return new PacketListenerAbstract(this.priority)
+            {
                 @Override
-                public void onPacketReceive(PacketReceiveEvent event)
+                public void onPacketReceive(@NonNull PacketReceiveEvent event)
                 {
                     if (!types.contains(event.getPacketType())) return;
                     onReceivingRaw.accept(event);
@@ -212,16 +219,17 @@ public final class PacketAdapterBuilder {
                 }
 
                 @Override
-                public void onPacketSend(PacketSendEvent event)
+                public void onPacketSend(@NonNull PacketSendEvent event)
                 {
                     if (!types.contains(event.getPacketType())) return;
                     onSendingRaw.accept(event);
                 }
             };
         } else if (hasReceive && hasReceiveRaw) {
-            return new PacketListenerAbstract(this.priority) {
+            return new PacketListenerAbstract(this.priority)
+            {
                 @Override
-                public void onPacketReceive(PacketReceiveEvent event)
+                public void onPacketReceive(@NonNull PacketReceiveEvent event)
                 {
                     if (!types.contains(event.getPacketType())) return;
                     onReceivingRaw.accept(event);
@@ -229,41 +237,44 @@ public final class PacketAdapterBuilder {
                 }
             };
         } else if (hasReceive && hasSendRaw) {
-            return new PacketListenerAbstract(this.priority) {
+            return new PacketListenerAbstract(this.priority)
+            {
                 @Override
-                public void onPacketReceive(PacketReceiveEvent event)
+                public void onPacketReceive(@NonNull PacketReceiveEvent event)
                 {
                     if (!types.contains(event.getPacketType())) return;
                     runPacketReceiveEventBiConsumer(event, onReceiving);
                 }
 
                 @Override
-                public void onPacketSend(PacketSendEvent event)
+                public void onPacketSend(@NonNull PacketSendEvent event)
                 {
                     if (!types.contains(event.getPacketType())) return;
                     onSendingRaw.accept(event);
                 }
             };
         } else if (hasReceive) {
-            return new PacketListenerAbstract(this.priority) {
+            return new PacketListenerAbstract(this.priority)
+            {
                 @Override
-                public void onPacketReceive(PacketReceiveEvent event)
+                public void onPacketReceive(@NonNull PacketReceiveEvent event)
                 {
                     if (!types.contains(event.getPacketType())) return;
                     runPacketReceiveEventBiConsumer(event, onReceiving);
                 }
             };
         } else if (hasSend && hasReceiveRaw && hasSendRaw) {
-            return new PacketListenerAbstract(this.priority) {
+            return new PacketListenerAbstract(this.priority)
+            {
                 @Override
-                public void onPacketReceive(PacketReceiveEvent event)
+                public void onPacketReceive(@NonNull PacketReceiveEvent event)
                 {
                     if (!types.contains(event.getPacketType())) return;
                     onReceivingRaw.accept(event);
                 }
 
                 @Override
-                public void onPacketSend(PacketSendEvent event)
+                public void onPacketSend(@NonNull PacketSendEvent event)
                 {
                     if (!types.contains(event.getPacketType())) return;
                     onSendingRaw.accept(event);
@@ -271,25 +282,27 @@ public final class PacketAdapterBuilder {
                 }
             };
         } else if (hasSend && hasReceiveRaw) {
-            return new PacketListenerAbstract(this.priority) {
+            return new PacketListenerAbstract(this.priority)
+            {
                 @Override
-                public void onPacketReceive(PacketReceiveEvent event)
+                public void onPacketReceive(@NonNull PacketReceiveEvent event)
                 {
                     if (!types.contains(event.getPacketType())) return;
                     onReceivingRaw.accept(event);
                 }
 
                 @Override
-                public void onPacketSend(PacketSendEvent event)
+                public void onPacketSend(@NonNull PacketSendEvent event)
                 {
                     if (!types.contains(event.getPacketType())) return;
                     runPacketSendEventBiConsumer(event, onSending);
                 }
             };
         } else if (hasSend && hasSendRaw) {
-            return new PacketListenerAbstract(this.priority) {
+            return new PacketListenerAbstract(this.priority)
+            {
                 @Override
-                public void onPacketSend(PacketSendEvent event)
+                public void onPacketSend(@NonNull PacketSendEvent event)
                 {
                     if (!types.contains(event.getPacketType())) return;
                     onSendingRaw.accept(event);
@@ -297,43 +310,47 @@ public final class PacketAdapterBuilder {
                 }
             };
         } else if (hasSend) {
-            return new PacketListenerAbstract(this.priority) {
+            return new PacketListenerAbstract(this.priority)
+            {
                 @Override
-                public void onPacketSend(PacketSendEvent event)
+                public void onPacketSend(@NonNull PacketSendEvent event)
                 {
                     if (!types.contains(event.getPacketType())) return;
                     runPacketSendEventBiConsumer(event, onSending);
                 }
             };
         } else if (hasReceiveRaw && hasSendRaw) {
-            return new PacketListenerAbstract(this.priority) {
+            return new PacketListenerAbstract(this.priority)
+            {
                 @Override
-                public void onPacketReceive(PacketReceiveEvent event)
+                public void onPacketReceive(@NonNull PacketReceiveEvent event)
                 {
                     if (!types.contains(event.getPacketType())) return;
                     onReceivingRaw.accept(event);
                 }
 
                 @Override
-                public void onPacketSend(PacketSendEvent event)
+                public void onPacketSend(@NonNull PacketSendEvent event)
                 {
                     if (!types.contains(event.getPacketType())) return;
                     onSendingRaw.accept(event);
                 }
             };
         } else if (hasReceiveRaw) {
-            return new PacketListenerAbstract(this.priority) {
+            return new PacketListenerAbstract(this.priority)
+            {
                 @Override
-                public void onPacketReceive(PacketReceiveEvent event)
+                public void onPacketReceive(@NonNull PacketReceiveEvent event)
                 {
                     if (!types.contains(event.getPacketType())) return;
                     onReceivingRaw.accept(event);
                 }
             };
         } else {
-            return new PacketListenerAbstract(this.priority) {
+            return new PacketListenerAbstract(this.priority)
+            {
                 @Override
-                public void onPacketSend(PacketSendEvent event)
+                public void onPacketSend(@NonNull PacketSendEvent event)
                 {
                     if (!types.contains(event.getPacketType())) return;
                     onSendingRaw.accept(event);

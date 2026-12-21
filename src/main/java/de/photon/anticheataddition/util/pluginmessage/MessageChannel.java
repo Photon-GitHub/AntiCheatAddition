@@ -33,7 +33,7 @@ public final class MessageChannel
     {
         final int separator = channel.indexOf(':');
 
-        // Seperator does not exist -> Legacy
+        // Separator does not exist -> Legacy
         if (separator < 0) return ofLegacy(channel);
 
         // Ensure that it is a proper key.

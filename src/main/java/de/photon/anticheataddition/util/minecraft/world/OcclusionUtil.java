@@ -84,8 +84,11 @@ public final class OcclusionUtil
     public static boolean isRayOccluded(final Location from, final Vector between, final Location to)
     {
         final double length = between.length();
-        if (length == 0 || !Double.isFinite(length)) return false;
-        if (!WorldUtil.INSTANCE.areChunksLoadedBetweenLocations(from, to)) return false;
+        // Mathematical problems with 0 or infinite vector lengths.
+        if (length == 0
+            || !Double.isFinite(length)
+            // Ensure that we do not cause chunk loading which can lead to server errors.
+            || !WorldUtil.INSTANCE.areChunksLoadedBetweenLocations(from, to)) return false;
 
         // Normalize without modifying the caller's vector.
         final double dx = between.getX() / length;

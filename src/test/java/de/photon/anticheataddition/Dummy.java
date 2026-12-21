@@ -3,13 +3,17 @@ package de.photon.anticheataddition;
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.PacketEventsAPI;
 import com.github.retrooper.packetevents.event.EventManager;
+import com.github.retrooper.packetevents.netty.NettyManager;
 import de.photon.anticheataddition.modules.ModuleLoader;
 import de.photon.anticheataddition.modules.ViolationModule;
 import de.photon.anticheataddition.user.User;
 import de.photon.anticheataddition.util.violationlevels.ViolationManagement;
+import io.github.retrooper.packetevents.impl.netty.buffer.ByteBufOperatorImpl;
+import io.github.retrooper.packetevents.netty.buffer.ByteBufAllocationOperatorModernImpl;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.messaging.StandardMessenger;
 import org.mockito.Mockito;
 
 import java.io.File;
@@ -39,6 +43,7 @@ public final class Dummy
     {
         final var bukkitMock = Mockito.mockStatic(Bukkit.class);
         bukkitMock.when(Bukkit::getVersion).thenReturn(SERVER_VERSION_STRING);
+        bukkitMock.when(Bukkit::getMessenger).thenReturn(new StandardMessenger());
         bukkitMock.when(Bukkit::getBukkitVersion).thenReturn(BUKKIT_VERSION_STRING);
     }
 
@@ -46,6 +51,10 @@ public final class Dummy
     {
         final var packetEvents = Mockito.mockStatic(PacketEvents.class);
         final var packetEventsAPI = Mockito.mock(PacketEventsAPI.class);
+        final var nettyManager = Mockito.mock(NettyManager.class);
+        Mockito.when(nettyManager.getByteBufAllocationOperator()).thenReturn(new ByteBufAllocationOperatorModernImpl());
+        Mockito.when(nettyManager.getByteBufOperator()).thenReturn(new ByteBufOperatorImpl());
+        Mockito.when(packetEventsAPI.getNettyManager()).thenReturn(nettyManager);
         final var eventManager = Mockito.mock(EventManager.class);
         Mockito.when(packetEventsAPI.getEventManager()).thenReturn(eventManager);
         packetEvents.when(PacketEvents::getAPI).thenReturn(packetEventsAPI);

@@ -13,8 +13,6 @@ import de.photon.anticheataddition.util.log.Log;
 import de.photon.anticheataddition.util.pluginmessage.ACAByteBufUtil;
 import de.photon.anticheataddition.util.pluginmessage.MessageChannel;
 import de.photon.anticheataddition.util.protocol.PacketAdapterBuilder;
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
@@ -55,13 +53,7 @@ public final class BrandHider extends Module implements PacketListener, Listener
 
     private static byte[] createBrandPayload(final String brand)
     {
-        final ByteBuf buf = Unpooled.buffer();
-        try {
-            ACAByteBufUtil.writeString(buf, brand);
-            return ACAByteBufUtil.toArray(buf);
-        } finally {
-            buf.release();
-        }
+        return ACAByteBufUtil.encodeStrings(brand);
     }
 
     @EventHandler

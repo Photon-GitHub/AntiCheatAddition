@@ -1,11 +1,13 @@
 package de.photon.anticheataddition.modules.sentinel;
 
+import com.google.common.base.Preconditions;
 import de.photon.anticheataddition.AntiCheatAddition;
 import de.photon.anticheataddition.modules.ModuleLoader;
 import de.photon.anticheataddition.util.log.Log;
 import de.photon.anticheataddition.util.pluginmessage.MessageChannel;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.messaging.ChannelNameTooLongException;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -44,7 +46,19 @@ public class SentinelChannelModule extends SentinelModule implements ParsedPlugi
     protected ModuleLoader createModuleLoader()
     {
         final var builder = ModuleLoader.builder(this);
-        loadStringList(".incoming_channels").stream().map(MessageChannel::of).forEach(builder::addIncomingMessageChannel);
+        for (String name : loadStringList(".incoming_channels")) {
+            try {
+                final var channel = MessageChannel.of(name);
+                final var resolved = channel.getChannel();
+                if (resolved.isEmpty()) continue;
+
+                // Bukkit also checks the channel length against the running server's limit.
+                Preconditions.checkArgument(!Bukkit.getMessenger().isReservedChannel(resolved.orElseThrow()), "User-defined channel for custom sentinel is reserved by the server.");
+                builder.addIncomingMessageChannel(channel);
+            } catch (IllegalArgumentException | ChannelNameTooLongException e) {
+                Log.severe(() -> "Skipping invalid channel '" + name + "' in " + getConfigString() + ".incoming_channels: " + e.getMessage());
+            }
+        }
         // No outgoing channels as the config does not allow for sending in a channel.
         return builder.build();
     }

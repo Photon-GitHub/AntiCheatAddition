@@ -5,7 +5,6 @@ import de.photon.anticheataddition.modules.sentinel.SentinelModule;
 import de.photon.anticheataddition.util.pluginmessage.ACAByteBufUtil;
 import de.photon.anticheataddition.util.pluginmessage.MessageChannel;
 import de.photon.anticheataddition.util.pluginmessage.labymod.LabyProtocolUtil;
-import io.netty.buffer.Unpooled;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.messaging.PluginMessageListener;
@@ -27,15 +26,12 @@ public final class LabyModSentinel extends SentinelModule implements Listener, P
     @Override
     public void onPluginMessageReceived(@NotNull String channel, @NotNull Player player, byte[] message)
     {
-        final var byteBuf = Unpooled.wrappedBuffer(message);
         final String key;
         try {
-            key = ACAByteBufUtil.readString(byteBuf);
+            key = ACAByteBufUtil.readFirstString(message);
         } catch (RuntimeException ignored) {
             // Plugin-message payloads are attacker controlled. Ignore malformed data after releasing the buffer.
             return;
-        } finally {
-            byteBuf.release();
         }
 
         // LabyMod user joins the server

@@ -1,8 +1,7 @@
 package de.photon.anticheataddition.util.pluginmessage;
 
 import com.github.retrooper.packetevents.netty.buffer.ByteBufHelper;
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.ByteBufUtil;
+import com.github.retrooper.packetevents.netty.buffer.UnpooledByteBufAllocationHelper;
 import lombok.experimental.UtilityClass;
 
 import java.nio.charset.StandardCharsets;
@@ -13,11 +12,30 @@ public final class ACAByteBufUtil
     private static final int MAX_STRING_LENGTH = Short.MAX_VALUE;
     private static final int MAX_STRING_BYTES = MAX_STRING_LENGTH * 3;
 
-    public static void writeString(ByteBuf buf, String s)
+    public static byte[] encodeStrings(String... strings)
     {
-        final int size = ByteBufUtil.utf8Bytes(s);
-        ByteBufHelper.writeVarInt(buf, size);
-        buf.writeCharSequence(s, StandardCharsets.UTF_8);
+        final var buf = UnpooledByteBufAllocationHelper.buffer();
+        try {
+            for (String value : strings) writeString(buf, value);
+            return toArray(buf);
+        } finally {
+            ByteBufHelper.release(buf);
+        }
+    }
+
+    public static String readFirstString(byte[] payload)
+    {
+        final var buf = UnpooledByteBufAllocationHelper.wrappedBuffer(payload);
+        try {
+            return readString(buf);
+        } finally {
+            ByteBufHelper.release(buf);
+        }
+    }
+
+    public static void writeString(Object buf, String s)
+    {
+        writeByteArray(buf, s.getBytes(StandardCharsets.UTF_8));
     }
 
     /**
@@ -26,35 +44,37 @@ public final class ACAByteBufUtil
      * @param buf the byte buffer the string should be read from
      * @return the string read
      */
-    public static String readString(ByteBuf buf)
+    public static String readString(Object buf)
     {
         final int length = ByteBufHelper.readVarInt(buf);
 
         if (length < 0) throw new IllegalArgumentException("String len smaller than zero.");
         if (length > MAX_STRING_BYTES) throw new IllegalArgumentException("Cannot receive string longer than " + MAX_STRING_BYTES + " bytes (got " + length + " bytes)");
+        if (length > ByteBufHelper.readableBytes(buf)) throw new IndexOutOfBoundsException("Truncated string.");
 
-        return buf.readString(length, StandardCharsets.UTF_8);
+        final var value = ByteBufHelper.toString(buf, ByteBufHelper.readerIndex(buf), length, StandardCharsets.UTF_8);
+        ByteBufHelper.skipBytes(buf, length);
+        return value;
     }
 
-    public static void writeByteArray(ByteBuf buf, byte[] bytes)
+    public static void writeByteArray(Object buf, byte[] bytes)
     {
         ByteBufHelper.writeVarInt(buf, bytes.length);
-        buf.writeBytes(bytes);
+        ByteBufHelper.writeBytes(buf, bytes);
     }
 
-    public static byte[] toArray(ByteBuf buf)
+    /** Copies the readable bytes without advancing the reader index. */
+    public static byte[] toArray(Object buf)
     {
-        final byte[] ret = new byte[buf.readableBytes()];
-        buf.readBytes(ret);
-        return ret;
+        return ByteBufHelper.copyBytes(buf);
     }
 
-    public static byte[] readArray(ByteBuf buf)
+    public static byte[] readArray(Object buf)
     {
-        return readArray(buf, buf.readableBytes());
+        return readArray(buf, ByteBufHelper.readableBytes(buf));
     }
 
-    public static byte[] readArray(ByteBuf buf, int limit)
+    public static byte[] readArray(Object buf, int limit)
     {
         if (limit < 0) throw new IllegalArgumentException("Byte array limit smaller than zero.");
 
@@ -62,11 +82,11 @@ public final class ACAByteBufUtil
 
         if (len < 0) throw new IllegalArgumentException("Byte array len smaller than zero.");
 
-        final int available = Math.min(limit, buf.readableBytes());
+        final int available = Math.min(limit, ByteBufHelper.readableBytes(buf));
         if (len > available) throw new IllegalArgumentException("Cannot receive byte array longer than " + available + " (got " + len + " bytes)");
 
         final byte[] ret = new byte[len];
-        buf.readBytes(ret);
+        ByteBufHelper.readBytes(buf, ret);
         return ret;
     }
 }

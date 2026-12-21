@@ -6,14 +6,19 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import de.photon.anticheataddition.util.pluginmessage.ACAByteBufUtil;
 import de.photon.anticheataddition.util.pluginmessage.MessageChannel;
-import io.netty.buffer.ByteBuf;
-import io.netty.buffer.Unpooled;
+import lombok.AccessLevel;
+import lombok.Getter;
 import lombok.experimental.UtilityClass;
 import org.bukkit.entity.Player;
 
 @UtilityClass
 public class LabyProtocolUtil
 {
+    @Getter(value = AccessLevel.PRIVATE, lazy = true)
+    private static final byte[] permissions = getBytesToSend("PERMISSIONS", LabyModPermission.getPermissionsJson().toString());
+    @Getter(value = AccessLevel.PRIVATE, lazy = true)
+    private static final byte[] voiceChatDisabled = getBytesToSend("voicechat", "{\"allowed\":false}");
+
     /**
      * Send a tablist server banner to LabyMod.
      *
@@ -34,7 +39,8 @@ public class LabyProtocolUtil
      */
     public static void sendPermissionMessage(Player player)
     {
-        sendLabyModMessage(player, "PERMISSIONS", LabyModPermission.getPermissionsJson());
+        // PacketEvents exposes the payload to other listeners. Keep the cached bytes private.
+        sendPayload(player, getPermissions().clone());
     }
 
     /**
@@ -42,13 +48,7 @@ public class LabyProtocolUtil
      */
     public static void disableVoiceChat(Player player)
     {
-        final var object = new JsonObject();
-
-        // Disable the voice chat for this player
-        object.addProperty("allowed", false);
-
-        // Send to LabyMod using the API
-        sendLabyModMessage(player, "voicechat", object);
+        sendPayload(player, getVoiceChatDisabled().clone());
     }
 
     /**
@@ -60,8 +60,13 @@ public class LabyProtocolUtil
      */
     public static void sendLabyModMessage(Player player, String key, JsonElement messageContent)
     {
+        sendPayload(player, getBytesToSend(key, messageContent.toString()));
+    }
+
+    private static void sendPayload(Player player, byte[] payload)
+    {
         final var channel = MessageChannel.LABYMOD_CHANNEL.getChannel().orElseThrow(() -> new IllegalStateException("LabyMod channel not found"));
-        final var messageWrapper = new WrapperPlayServerPluginMessage(channel, getBytesToSend(key, messageContent.toString()));
+        final var messageWrapper = new WrapperPlayServerPluginMessage(channel, payload);
         PacketEvents.getAPI().getPlayerManager().sendPacket(player, messageWrapper);
     }
 
@@ -74,20 +79,6 @@ public class LabyProtocolUtil
      */
     public static byte[] getBytesToSend(String messageKey, String messageContents)
     {
-        // Getting an empty buffer
-        final ByteBuf byteBuf = Unpooled.buffer();
-
-        try {
-            // Writing the message-key to the buffer
-            ACAByteBufUtil.writeString(byteBuf, messageKey);
-
-            // Writing the contents to the buffer
-            ACAByteBufUtil.writeString(byteBuf, messageContents);
-
-            // Copying the buffer's bytes to the byte array
-            return ACAByteBufUtil.toArray(byteBuf);
-        } finally {
-            byteBuf.release();
-        }
+        return ACAByteBufUtil.encodeStrings(messageKey, messageContents);
     }
 }

@@ -1,19 +1,17 @@
 package de.photon.anticheataddition.modules.sentinel.mods;
 
+import com.google.common.primitives.Ints;
 import de.photon.anticheataddition.AntiCheatAddition;
 import de.photon.anticheataddition.modules.ModuleLoader;
 import de.photon.anticheataddition.modules.sentinel.SentinelModule;
 import de.photon.anticheataddition.user.User;
 import de.photon.anticheataddition.util.pluginmessage.MessageChannel;
-import io.netty.buffer.Unpooled;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.messaging.PluginMessageListener;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.Arrays;
 
 public final class FiveZigSentinel extends SentinelModule implements Listener, PluginMessageListener
 {
@@ -22,13 +20,7 @@ public final class FiveZigSentinel extends SentinelModule implements Listener, P
     private static final int FIVE_ZIG_API_VERSION = 4;
     private static final String REGISTER_SEND_CHANNEL = "the5zigmod:5zig_reg";
     private static final String RESPONSE_CHANNEL = "the5zigmod:5zig";
-    private static final byte[] MESSAGE;
-
-    static {
-        final var buf = Unpooled.buffer().writeInt(FIVE_ZIG_API_VERSION);
-        MESSAGE = Arrays.copyOf(buf.array(), buf.array().length);
-        buf.release();
-    }
+    static final byte[] MESSAGE = Ints.toByteArray(FIVE_ZIG_API_VERSION);
 
     private FiveZigSentinel()
     {

@@ -1,64 +1,85 @@
 package de.photon.anticheataddition.util.pluginmessage;
 
+import com.google.common.base.Preconditions;
 import de.photon.anticheataddition.AntiCheatAddition;
 import de.photon.anticheataddition.ServerVersion;
+import lombok.EqualsAndHashCode;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.messaging.PluginMessageListener;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Locale;
 import java.util.Optional;
 
-public interface MessageChannel
+@EqualsAndHashCode
+public final class MessageChannel
 {
-    MessageChannel EMPTY = Optional::empty;
+    public static final MessageChannel EMPTY = new MessageChannel(null);
 
-    MessageChannel MC_BRAND_CHANNEL = MessageChannel.of("minecraft", "brand", "MC|Brand");
-    MessageChannel LABYMOD_CHANNEL = MessageChannel.of("labymod3", "main", "LMC");
-    MessageChannel SCHEMATICA_CHANNEL = MessageChannel.ofLegacy("schematica");
-    MessageChannel BETTER_SPRINTING_CHANNEL = MessageChannel.of("bsm", "settings", "BSM");
+    public static final MessageChannel MC_BRAND_CHANNEL = MessageChannel.of("minecraft", "brand", "MC|Brand");
+    public static final MessageChannel LABYMOD_CHANNEL = MessageChannel.of("labymod3", "main", "LMC");
+    public static final MessageChannel SCHEMATICA_CHANNEL = MessageChannel.ofLegacy("schematica");
+    public static final MessageChannel BETTER_SPRINTING_CHANNEL = MessageChannel.of("bsm", "settings", "BSM");
 
-    @NotNull
-    static MessageChannel of(final String channel)
+    private final String channel;
+
+    private MessageChannel(String channel)
     {
-        final var splitNew = channel.split(":");
-        return splitNew.length == 2 ? MessageChannel.of(splitNew[0], splitNew[1]) : ofLegacy(channel);
+        this.channel = channel;
     }
 
     @NotNull
-    static MessageChannel of(final String prefix, final String key)
+    public static MessageChannel of(final String channel)
     {
-        final String upperStartTempKey = Character.toUpperCase(key.charAt(0)) + key.substring(1);
+        final int separator = channel.indexOf(':');
+
+        // Seperator does not exist -> Legacy
+        if (separator < 0) return ofLegacy(channel);
+
+        // Ensure that it is a proper key.
+        Preconditions.checkArgument(separator == channel.lastIndexOf(':'), "Expected only one ':' separator.");
+        final String prefix = channel.substring(0, separator);
+        final String key = channel.substring(separator + 1);
+
+        Preconditions.checkArgument(!prefix.isBlank() && !key.isBlank(), "Expected a namespace and a channel key.");
         final String legacyName = switch (prefix) {
-            case "minecraft" -> "MC|" + upperStartTempKey;
-            case "px" -> "PX|" + upperStartTempKey;
-            case "wdl" -> "WDL|" + key.toUpperCase();
+            case "minecraft" -> "MC|" + Character.toUpperCase(key.charAt(0)) + key.substring(1);
+            case "px" -> "PX|" + Character.toUpperCase(key.charAt(0)) + key.substring(1);
+            case "wdl" -> "WDL|" + key.toUpperCase(Locale.ROOT);
             default -> prefix + ':' + key;
         };
         return MessageChannel.of(prefix, key, legacyName);
     }
 
     @NotNull
-    static MessageChannel of(final String prefix, final String key, final String legacyName)
+    public static MessageChannel of(final String prefix, final String key, final String legacyName)
     {
         if (ServerVersion.containsActive(ServerVersion.LEGACY_PLUGIN_MESSAGE_VERSIONS)) return ofLegacy(legacyName);
-        else return prefix == null || key == null ? MessageChannel.EMPTY : new KeyMessageChannel(prefix, key);
+        if (prefix == null || key == null) return EMPTY;
+        Preconditions.checkArgument(prefix.matches("[a-z0-9._-]+") && key.matches("[a-z0-9._/-]+"), "Invalid namespace or key. Use lowercase Minecraft identifiers.");
+        return new MessageChannel(prefix + ':' + key);
     }
 
     @NotNull
-    static MessageChannel ofLegacy(final String legacyName)
+    public static MessageChannel ofLegacy(final String legacyName)
     {
-        return legacyName != null && ServerVersion.LEGACY_PLUGIN_MESSAGE_VERSIONS.contains(ServerVersion.ACTIVE) ? new LegacyMessageChannel(legacyName) : MessageChannel.EMPTY;
+        if (legacyName == null) return EMPTY;
+        Preconditions.checkArgument(!legacyName.isBlank(), "Channel name cannot be blank.");
+        return ServerVersion.containsActive(ServerVersion.LEGACY_PLUGIN_MESSAGE_VERSIONS) ? new MessageChannel(legacyName) : EMPTY;
     }
 
     /**
-     * Gets the channel for the current {@link ServerVersion} or an empty {@link String} if it doesn't support the current {@link ServerVersion}
+     * Returns the channel name, or an empty {@link Optional} if this server version does not support it.
      */
-    Optional<String> getChannel();
+    public Optional<String> getChannel()
+    {
+        return Optional.ofNullable(channel);
+    }
 
     /**
      * Registers the incoming channel for a certain {@link PluginMessageListener}
      */
-    default void registerIncomingChannel(final PluginMessageListener listener)
+    public void registerIncomingChannel(final PluginMessageListener listener)
     {
         this.getChannel().ifPresent(channel -> Bukkit.getMessenger().registerIncomingPluginChannel(AntiCheatAddition.getInstance(), channel, listener));
     }
@@ -66,23 +87,23 @@ public interface MessageChannel
     /**
      * Unregisters the incoming channel for a certain {@link PluginMessageListener}
      */
-    default void unregisterIncomingChannel(final PluginMessageListener listener)
+    public void unregisterIncomingChannel(final PluginMessageListener listener)
     {
         this.getChannel().ifPresent(channel -> Bukkit.getMessenger().unregisterIncomingPluginChannel(AntiCheatAddition.getInstance(), channel, listener));
     }
 
     /**
-     * Registers the outgoing channel for a certain {@link PluginMessageListener}
+     * Registers the outgoing channel for this plugin.
      */
-    default void registerOutgoingChannel()
+    public void registerOutgoingChannel()
     {
         this.getChannel().ifPresent(channel -> Bukkit.getMessenger().registerOutgoingPluginChannel(AntiCheatAddition.getInstance(), channel));
     }
 
     /**
-     * Unregisters the outgoing channel for a certain {@link PluginMessageListener}
+     * Unregisters the outgoing channel for this plugin.
      */
-    default void unregisterOutgoingChannel()
+    public void unregisterOutgoingChannel()
     {
         this.getChannel().ifPresent(channel -> Bukkit.getMessenger().unregisterOutgoingPluginChannel(AntiCheatAddition.getInstance(), channel));
     }

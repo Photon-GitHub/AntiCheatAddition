@@ -5,8 +5,6 @@ import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
 import de.photon.anticheataddition.modules.additions.esp.Esp;
-import de.photon.anticheataddition.util.mathematics.ResetLocation;
-import de.photon.anticheataddition.util.mathematics.ResetVector;
 import de.photon.anticheataddition.util.mathematics.TimeUtil;
 import de.photon.anticheataddition.util.minecraft.world.material.MaterialUtil;
 import lombok.AccessLevel;
@@ -20,6 +18,8 @@ import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.concurrent.TimeUnit;
+
+import static org.bukkit.util.NumberConversions.floor;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class OcclusionUtil
@@ -83,23 +83,27 @@ public final class OcclusionUtil
 
     public static boolean isRayOccluded(final Location from, final Vector between, final Location to)
     {
+        final double length = between.length();
+        if (length == 0 || !Double.isFinite(length)) return false;
         if (!WorldUtil.INSTANCE.areChunksLoadedBetweenLocations(from, to)) return false;
 
-        final var resetFrom = new ResetLocation(from);
-        final var normalBetween = new ResetVector(between.normalize());
+        // Normalize without modifying the caller's vector.
+        final double dx = between.getX() / length;
+        final double dy = between.getY() / length;
+        final double dz = between.getZ() / length;
+        final World world = from.getWorld();
         for (double d : heuristicScalars(from.distance(to))) {
-            // An occluding block exists.
-            if (isOccludingLocation(resetFrom.add(normalBetween.multiply(d)))) return true;
-
-            resetFrom.resetToBase();
-            normalBetween.resetToBase();
+            final int x = floor(from.getX() + dx * d);
+            final int y = floor(from.getY() + dy * d);
+            final int z = floor(from.getZ() + dz * d);
+            if (BLOCK_CACHE.getUnchecked(new BlockKey(world, x, y, z))) return true;
         }
         return false;
     }
 
     public static double[] heuristicScalars(final double distance)
     {
-        if (distance <= 2) return new double[]{1};
+        if (distance <= 2) return new double[]{distance * 0.5D};
         if (distance <= 3) return new double[]{1, distance - 1};
         if (distance <= 5) return new double[]{1, 1.5, 2, distance - 2, distance - 1.5, distance - 1};
         if (distance <= 10) return new double[]{1, 1.5, 2, 2.5, distance / 2, distance - 2.5, distance - 2, distance - 1.5, distance - 1};

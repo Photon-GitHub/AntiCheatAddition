@@ -57,10 +57,8 @@ public final class Teaming extends ViolationModule implements Listener
             try {
                 final var region = Region.parseRegion(s);
                 if (enabledWorlds.contains(region.world())) safeZones.add(region);
-            } catch (NullPointerException e) {
-                Log.severe(() -> "Unable to load safe zone \"" + s + "\" in teaming check, is the world correct?");
-            } catch (ArrayIndexOutOfBoundsException e) {
-                Log.severe(() -> "Unable to load safe zone \"" + s + "\" in teaming check, are all coordinates present?");
+            } catch (IllegalArgumentException e) {
+                Log.severe(() -> "Unable to load Teaming safe zone \"" + s + "\". " + e.getMessage());
             }
         }
         return Set.copyOf(safeZones);

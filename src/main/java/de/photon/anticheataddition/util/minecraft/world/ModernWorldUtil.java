@@ -1,7 +1,6 @@
 package de.photon.anticheataddition.util.minecraft.world;
 
 import com.google.common.base.Preconditions;
-import com.google.common.math.DoubleMath;
 import de.photon.anticheataddition.ServerVersion;
 import de.photon.anticheataddition.util.minecraft.world.material.MaterialUtil;
 import org.bukkit.Location;
@@ -13,7 +12,6 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.inventory.InventoryHolder;
 
-import java.math.RoundingMode;
 import java.util.List;
 import java.util.Set;
 
@@ -33,7 +31,7 @@ final class ModernWorldUtil implements WorldUtil
     {
         Preconditions.checkNotNull(block, "Tried to count surrounding blocks of null block.");
         Preconditions.checkNotNull(faces, "Tried to count surrounding blocks of block at null faces.");
-        Preconditions.checkNotNull(faces, "Tried to count surrounding blocks of block will null ignore (use empty set).");
+        Preconditions.checkNotNull(ignored, "Tried to count surrounding blocks with null ignored materials (use empty set).");
 
         return faces.stream()
                     .map(block::getRelative)
@@ -49,7 +47,7 @@ final class ModernWorldUtil implements WorldUtil
     {
         Preconditions.checkNotNull(block, "Tried to get surrounding blocks of null block.");
         Preconditions.checkNotNull(faces, "Tried to get surrounding blocks of block at null faces.");
-        Preconditions.checkNotNull(faces, "Tried to get surrounding blocks of block will null ignore (use empty set).");
+        Preconditions.checkNotNull(ignored, "Tried to get surrounding blocks with null ignored materials (use empty set).");
 
         return faces.stream()
                     .map(block::getRelative)
@@ -84,87 +82,64 @@ final class ModernWorldUtil implements WorldUtil
         return world.isChunkLoaded(blockX >> 4, blockZ >> 4);
     }
 
-    private static int toChunkCoordinate(double coordinate)
-    {
-        return DoubleMath.roundToInt(coordinate, RoundingMode.FLOOR) >> 4;
-    }
-
     @Override
     public boolean areChunksLoadedBetweenLocations(Location one, Location two)
     {
-        Preconditions.checkNotNull(one, "Tried to check chunks in null location one.");
-        Preconditions.checkNotNull(two, "Tried to check chunks in null location two.");
         Preconditions.checkArgument(inSameWorld(one, two), "Tried to check chunks between worlds.");
-
-        // Basic starting location check
         final var world = Preconditions.checkNotNull(one.getWorld(), "Tried to check chunks in null world.");
-        if (!isChunkLoaded(world, one.getBlockX(), one.getBlockZ())) return false;
+        final double dx = two.getX() - one.getX();
+        final double dz = two.getZ() - one.getZ();
+        if (!Double.isFinite(dx) || !Double.isFinite(dz)) return false;
 
-        final double totalXDistance = two.getX() - one.getX();
-        final double totalZDistance = two.getZ() - one.getZ();
+        // Traverse the X/Z projection of the ray. Chunk columns span the entire world height.
+        // Floor to block coordinates before shifting so e.g. X = -0.1 belongs to chunk -1.
+        final int endX = two.getBlockX() >> 4;
+        final int endZ = two.getBlockZ() >> 4;
+        int x = one.getBlockX() >> 4;
+        int z = one.getBlockZ() >> 4;
 
-        final double xStep;
-        final double zStep;
+        // Always check the starting chunk, to cover cases with both endpoints in the same chunk.
+        if (!world.isChunkLoaded(x, z)) return false;
+        if (x == endX && z == endZ) return true;
 
-        final int steps;
+        final int stepX = Integer.compare(endX, x);
+        final int stepZ = Integer.compare(endZ, z);
 
-        final boolean modifyX = Math.abs(totalXDistance) <= Math.abs(totalZDistance);
-
-        if (modifyX) {
-            steps = DoubleMath.roundToInt(Math.abs(totalZDistance), RoundingMode.CEILING);
-            xStep = totalXDistance / steps;
-            zStep = Math.signum(totalZDistance);
-        } else {
-            steps = DoubleMath.roundToInt(Math.abs(totalXDistance), RoundingMode.CEILING);
-            xStep = Math.signum(totalXDistance);
-            zStep = totalZDistance / steps;
-        }
-
-        double workingX = one.getX();
-        double workingZ = one.getZ();
-        double workingModifiedX;
-        double workingModifiedZ;
-
-        int chunkX;
-        int chunkZ;
-
-        // Cache the last and current chunk for faster processing.
-        // The last chunk is important due to the modifier (inner loop) that checks any border behaviour and can have 2 chunks checked multiple times.
-        int lastChunkX = toChunkCoordinate(workingX);
-        int lastChunkZ = toChunkCoordinate(workingZ);
-        int lastLastChunkX = lastChunkX;
-        int lastLastChunkZ = lastChunkZ;
-
-        for (int i = 0; i < steps; ++i) {
-            workingX += xStep;
-            workingZ += zStep;
-
-            // Modifier to make sure that border behaviour of BlockIterator is covered.
-            for (int modifier = -1; modifier <= 1; ++modifier) {
-                workingModifiedX = workingX;
-                workingModifiedZ = workingZ;
-
-                if (modifyX) workingModifiedX += modifier;
-                else workingModifiedZ += modifier;
-
-                chunkX = toChunkCoordinate(workingModifiedX);
-                chunkZ = toChunkCoordinate(workingModifiedZ);
-
-                // If we have already checked the chunk, skip it, as we know it is loaded.
-                if (lastChunkX == chunkX && lastChunkZ == chunkZ ||
-                    lastLastChunkX == chunkX && lastLastChunkZ == chunkZ) continue;
-
-                // A new chunk, check if it is loaded.
-                if (!world.isChunkLoaded(chunkX, chunkZ)) return false;
-
-                lastLastChunkX = lastChunkX;
-                lastLastChunkZ = lastChunkZ;
-                lastChunkX = chunkX;
-                lastChunkZ = chunkZ;
+        // Parameterize the ray as start + t * (dx, dz), where t runs from 0 to 1.
+        // tx and tz are the fractions at which the ray next crosses an X or Z boundary.
+        // The smaller fraction identifies the next chunk.
+        // We recompute from the original start each time so rounding errors do not accumulate on long rays.
+        //
+        // Each iteration reduces |endX - x| + |endZ - z| by one or two.
+        while (x != endX || z != endZ) {
+            // Once an axis reaches its destination chunk, infinity keeps it out of the comparison.
+            // This also avoids dividing by zero for axis-aligned rays.
+            final double tx = x == endX ? Double.POSITIVE_INFINITY : crossingTime(one.getX(), dx, x, stepX);
+            final double tz = z == endZ ? Double.POSITIVE_INFINITY : crossingTime(one.getZ(), dz, z, stepZ);
+            if (tx < tz) {
+                x += stepX;
+            } else if (tz < tx) {
+                z += stepZ;
+            } else {
+                // At a corner, rounding can make the ray go through either side neighbor.
+                // Therefore, we check both before moving on.
+                if (!world.isChunkLoaded(x + stepX, z) || !world.isChunkLoaded(x, z + stepZ)) return false;
+                x += stepX;
+                z += stepZ;
             }
-        }
 
+            if (!world.isChunkLoaded(x, z)) return false;
+        }
         return true;
+    }
+
+    private static double crossingTime(double start, double delta, int chunk, int step)
+    {
+        // Chunk c covers [16*c, 16*(c+1)). Moving forward exits at the upper edge,
+        // moving backward at the lower edge. Starting on that lower edge and moving
+        // backward gives t = 0, so we enter the previous chunk immediately.
+        final double boundary = (step > 0 ? chunk + 1 : chunk) * 16D;
+        return (boundary - start) / delta;
     }
 
     @Override

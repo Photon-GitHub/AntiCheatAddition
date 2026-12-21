@@ -31,14 +31,19 @@ public record Region(@NotNull World world, @NotNull AxisAlignedBB regionBox)
      */
     public static Region parseRegion(@NotNull final String stringToParse)
     {
-        // Split the String, the ' ' char is gone after that process.
-        final String[] parts = stringToParse.split(" ");
+        final String[] parts = stringToParse.strip().split("\\s+");
+        Preconditions.checkArgument(parts.length == 5, "Expected a world and four coordinates.");
+        final World world = Bukkit.getWorld(parts[0]);
+        Preconditions.checkArgument(world != null, "Unknown world %s.", parts[0]);
 
-        return new Region(Bukkit.getServer().getWorld(parts[0]),
-                          Double.parseDouble(parts[1]),
-                          Double.parseDouble(parts[2]),
-                          Double.parseDouble(parts[3]),
-                          Double.parseDouble(parts[4]));
+        return new Region(world, coordinate(parts[1]), coordinate(parts[2]), coordinate(parts[3]), coordinate(parts[4]));
+    }
+
+    private static double coordinate(String value)
+    {
+        final double coordinate = Double.parseDouble(value);
+        Preconditions.checkArgument(Double.isFinite(coordinate), "Invalid coordinate %s.", value);
+        return coordinate;
     }
 
     /**

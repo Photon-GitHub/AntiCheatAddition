@@ -1,12 +1,12 @@
 package de.photon.anticheataddition.util.minecraft.ping;
 
 import com.github.retrooper.packetevents.PacketEvents;
+import lombok.experimental.UtilityClass;
 import org.bukkit.entity.Player;
 
+@UtilityClass
 public final class PingProvider
 {
-    private PingProvider() {}
-
     /**
      * Gets the server-reported ping of a {@link Player}.
      *

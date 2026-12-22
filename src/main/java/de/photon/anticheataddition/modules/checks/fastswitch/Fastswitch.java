@@ -51,7 +51,7 @@ public final class Fastswitch extends ViolationModule implements Listener
         // Already switched in the given timeframe
         if (user.getTimeMap().at(TimeKey.FASTSWITCH_HOTBAR_SWITCH).recentlyUpdated(MIN_SWITCH_DELAY) &&
             // The ping is valid and in the borders that are set in the config.
-            PingProvider.INSTANCE.atMostMaxPing(user.getPlayer(), maxPing) &&
+            PingProvider.atMostMaxPing(user.getPlayer(), maxPing) &&
             // User has done something except switching slots all the time.
             (user.getTimeMap().at(TimeKey.COMBAT).recentlyUpdated(750) || user.getTimeMap().at(TimeKey.RIGHT_CLICK_ITEM_EVENT).recentlyUpdated(750)))
         {

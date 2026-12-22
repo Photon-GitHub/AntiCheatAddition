@@ -72,7 +72,7 @@ public final class InventoryMultiInteraction extends ViolationModule implements 
                         ", null inv: " + (event.getClickedInventory() == null) +
                         ", Adventure/Survival: " + !user.inAdventureOrSurvivalMode() +
                         ", MinTPS: " + !Inventory.hasMinTPS() +
-                        ", MaxPing: " + !PingProvider.INSTANCE.atMostMaxPing(user.getPlayer(), Inventory.INSTANCE.getMaxPing()) +
+                        ", MaxPing: " + !PingProvider.atMostMaxPing(user.getPlayer(), Inventory.INSTANCE.getMaxPing()) +
                         ", Same view: " + sameView);
 
         if (!sameView ||
@@ -83,7 +83,7 @@ public final class InventoryMultiInteraction extends ViolationModule implements 
             // Minimum TPS before the check is activated as of a huge amount of fps
             !Inventory.hasMinTPS() ||
             // Maximum ping
-            !PingProvider.INSTANCE.atMostMaxPing(user.getPlayer(), Inventory.INSTANCE.getMaxPing()) ||
+            !PingProvider.atMostMaxPing(user.getPlayer(), Inventory.INSTANCE.getMaxPing()) ||
             // False positive: Click-spamming on the same slot
             event.getRawSlot() == previousSlot.rawSlot()) return;
 

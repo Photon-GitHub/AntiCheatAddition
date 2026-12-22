@@ -103,7 +103,7 @@ public final class Placeholders {
     public enum PlayerPlaceholders {
         // Single placeholder
         PLAYER(player -> limitChars(player.getName(), 30)),
-        PING(player -> limitChars(String.valueOf(PingProvider.INSTANCE.getPing(player)), 5));
+        PING(player -> limitChars(String.valueOf(PingProvider.getPing(player)), 5));
 
         private final Function<Player, String> function;
 

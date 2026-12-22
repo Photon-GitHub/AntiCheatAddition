@@ -167,7 +167,7 @@ public final class AutoTool extends ViolationModule implements Listener
         // Tool was already correct
         if (isCorrectTool(itemBeforeSwitch, block) ||
             // Too high player ping
-            !PingProvider.INSTANCE.atMostMaxPing(user.getPlayer(), maxPing)) return;
+            !PingProvider.atMostMaxPing(user.getPlayer(), maxPing)) return;
 
         // Swapped to wrong tool
         if (!isCorrectTool(itemAfterSwitch, block)) {

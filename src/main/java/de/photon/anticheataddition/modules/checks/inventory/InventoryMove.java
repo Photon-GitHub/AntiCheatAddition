@@ -123,7 +123,7 @@ public final class InventoryMove extends ViolationModule implements Listener
 
         Log.finer(() -> "Inventory-Debug | Player " + user.getPlayer().getName() + " is not fall-bypassed with y-movement: " + yMovement);
 
-        final long leniency = extremePingLeniency ? Math.min(PingProvider.INSTANCE.getPing(user.getPlayer()) / 2, 500) : 0;
+        final long leniency = extremePingLeniency ? Math.min(PingProvider.getPing(user.getPlayer()) / 2, 500) : 0;
         final long totalBreakingTime = breakingTime(user) + leniency;
 
         Log.finer(() -> "Inventory-Debug | Player " + user.getPlayer().getName() + " breaking time: " + totalBreakingTime + " (leniency: " + leniency + ")" +

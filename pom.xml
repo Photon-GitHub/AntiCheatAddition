@@ -144,11 +144,6 @@
             <id>codemc-releases</id>
             <url>https://repo.codemc.io/repository/maven-releases/</url>
         </repository>
-        <!-- ViaVersion -->
-        <repository>
-            <id>viaversion-repo</id>
-            <url>https://repo.viaversion.com</url>
-        </repository>
         <!-- BStats Metrics -->
         <repository>
             <id>CodeMC</id>
@@ -199,12 +194,6 @@
             <artifactId>netty-buffer</artifactId>
             <scope>test</scope>
             <version>4.2.22.Final</version>
-        </dependency>
-        <dependency>
-            <groupId>com.viaversion</groupId>
-            <artifactId>viaversion-api</artifactId>
-            <version>5.13.2</version>
-            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>org.bstats</groupId>

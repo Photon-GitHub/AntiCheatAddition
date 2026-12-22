@@ -1,8 +1,6 @@
 package de.photon.anticheataddition;
 
 import com.github.retrooper.packetevents.PacketEvents;
-import com.viaversion.viaversion.api.Via;
-import com.viaversion.viaversion.api.ViaAPI;
 import de.photon.anticheataddition.commands.MainCommand;
 import de.photon.anticheataddition.modules.ModuleManager;
 import de.photon.anticheataddition.user.User;
@@ -55,8 +53,6 @@ public class AntiCheatAddition extends JavaPlugin
 
     @Getter(lazy = true)
     private final FileConfiguration config = generateConfig();
-    @Nullable
-    private ViaAPI<?> viaAPI;
     @Nullable
     private FloodgateApi floodgateApi;
 
@@ -136,7 +132,6 @@ public class AntiCheatAddition extends JavaPlugin
             // ------------------------------------------------------------------------------------------------------ //
 
             // Call is correct here as Bukkit always has a player api.
-            if (checkForPlugin("ViaVersion", metrics)) viaAPI = Via.getAPI();
             if (checkForPlugin("floodgate", metrics)) floodgateApi = FloodgateApi.getInstance();
 
             // ------------------------------------------------------------------------------------------------------ //

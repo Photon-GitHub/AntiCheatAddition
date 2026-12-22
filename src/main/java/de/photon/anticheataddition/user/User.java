@@ -6,7 +6,6 @@ import com.github.retrooper.packetevents.event.ProtocolPacketEvent;
 import com.google.common.base.Preconditions;
 import de.photon.anticheataddition.AntiCheatAddition;
 import de.photon.anticheataddition.InternalPermission;
-import de.photon.anticheataddition.ServerVersion;
 import de.photon.anticheataddition.modules.Module;
 import de.photon.anticheataddition.user.data.Data;
 import de.photon.anticheataddition.user.data.TimeKey;
@@ -59,11 +58,6 @@ public final class User implements Permissible
     private final BrandChannelData brandChannelData = new BrandChannelData();
     private final LookPacketData lookPacketData = new LookPacketData();
 
-    /**
-     * This is the minecraft version of the client.
-     * It may differ from the active server version e.g. due to ViaVersion.
-     */
-    private final ServerVersion clientVersion;
     private final boolean floodgate;
 
     /**
@@ -72,8 +66,6 @@ public final class User implements Permissible
     public User(Player player)
     {
         this.player = player;
-        final var viaAPI = AntiCheatAddition.getInstance().getViaAPI();
-        this.clientVersion = viaAPI == null ? ServerVersion.ACTIVE : ServerVersion.getByProtocolVersionNumber(viaAPI.getPlayerVersion(this.player.getUniqueId())).orElse(ServerVersion.ACTIVE);
 
         final var floodgateApi = AntiCheatAddition.getInstance().getFloodgateApi();
         this.floodgate = floodgateApi != null && floodgateApi.isFloodgatePlayer(player.getUniqueId());

@@ -2,14 +2,15 @@ package de.photon.anticheataddition.modules.checks.packetanalysis;
 
 import com.github.retrooper.packetevents.event.PacketListenerPriority;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
+import com.github.retrooper.packetevents.protocol.player.ClientVersion;
 import de.photon.anticheataddition.ServerVersion;
 import de.photon.anticheataddition.modules.ModuleLoader;
 import de.photon.anticheataddition.modules.ViolationModule;
-import de.photon.anticheataddition.util.protocol.PacketAdapterBuilder;
-import de.photon.anticheataddition.util.protocol.PacketEventUtils;
 import de.photon.anticheataddition.user.User;
 import de.photon.anticheataddition.user.data.TimeKey;
 import de.photon.anticheataddition.util.minecraft.world.material.MaterialUtil;
+import de.photon.anticheataddition.util.protocol.PacketAdapterBuilder;
+import de.photon.anticheataddition.util.protocol.PacketEventUtils;
 import de.photon.anticheataddition.util.violationlevels.Flag;
 import de.photon.anticheataddition.util.violationlevels.ViolationLevelManagement;
 import de.photon.anticheataddition.util.violationlevels.ViolationManagement;
@@ -29,13 +30,6 @@ public final class PacketAnalysisEqualRotation extends ViolationModule implement
     private PacketAnalysisEqualRotation()
     {
         super("PacketAnalysis.parts.EqualRotation");
-    }
-
-    private static boolean changedHitboxMaterialsPresent(User user)
-    {
-        return ServerVersion.is18() &&
-               user.getClientVersion() != ServerVersion.MC18 &&
-               user.getHitboxLocation().anyMaterialMatches(MaterialUtil.INSTANCE.getChangedHitboxMaterials()::contains);
     }
 
     @Override
@@ -66,10 +60,16 @@ public final class PacketAnalysisEqualRotation extends ViolationModule implement
                         user.getTimeMap().at(TimeKey.HOTBAR_SWITCH).recentlyUpdated(3000) && user.hasSneakedRecently(3000) ||
                         user.getTimeMap().at(TimeKey.RIGHT_CLICK_ITEM_EVENT).recentlyUpdated(400) ||
                         !PacketAdapterBuilder.checkSync(10, TimeUnit.SECONDS,
-                                                        // False positive when jumping from great heights into a pool with slime blocks / beds on the bottom.
-                                                        () -> !(user.isInLiquids() && MaterialUtil.INSTANCE.getBounceMaterials().contains(user.getPlayer().getLocation().getBlock().getRelative(BlockFace.DOWN).getType())) &&
-                                                              // Fixes false positives on versions 1.9+ because of changed hitboxes
-                                                              !changedHitboxMaterialsPresent(user))) return;
+                                                        () -> {
+                                                            // False positive when jumping from great heights into a pool with slime blocks / beds on the bottom.
+                                                            if (user.isInLiquids() && MaterialUtil.INSTANCE.getBounceMaterials().contains(user.getPlayer().getLocation().getBlock().getRelative(BlockFace.DOWN).getType()))
+                                                                return false;
+
+                                                            // Fixes false positives on versions 1.9+ because of changed hitboxes
+                                                            return !(ServerVersion.is18() &&
+                                                                     event.getUser().getClientVersion().isNewerThan(ClientVersion.V_1_8) &&
+                                                                     user.getHitboxLocation().anyMaterialMatches(MaterialUtil.INSTANCE.getChangedHitboxMaterials()::contains));
+                                                        })) return;
 
                     // Cancelled packets may cause problems.
                     if (user.getData().bool.packetAnalysisEqualRotationExpected) {

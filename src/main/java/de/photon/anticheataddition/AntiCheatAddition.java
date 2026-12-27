@@ -3,6 +3,7 @@ package de.photon.anticheataddition;
 import com.github.retrooper.packetevents.PacketEvents;
 import de.photon.anticheataddition.commands.MainCommand;
 import de.photon.anticheataddition.modules.ModuleManager;
+import de.photon.anticheataddition.modules.additions.esp.Esp;
 import de.photon.anticheataddition.user.User;
 import de.photon.anticheataddition.user.data.DataUpdaterEvents;
 import de.photon.anticheataddition.user.data.subdata.BrandChannelData;
@@ -179,6 +180,9 @@ public class AntiCheatAddition extends JavaPlugin
     @Override
     public void onDisable()
     {
+        // Restore visibility before PacketEvents shuts down. Startup may have stopped before loading modules.
+        if (getServerSettings() != null) Esp.INSTANCE.deactivate();
+
         // Remove all the Listeners, PacketListeners
         PacketEvents.getAPI().terminate();
         HandlerList.unregisterAll(this);

@@ -1,6 +1,7 @@
 package de.photon.anticheataddition.util;
 
 import de.photon.anticheataddition.Dummy;
+import de.photon.anticheataddition.util.minecraft.ping.PingProvider;
 import de.photon.anticheataddition.util.execute.Placeholders;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -50,9 +51,10 @@ class PlaceholderTest
     {
         final var player = Mockito.mock(Player.class);
         Mockito.when(player.getName()).thenReturn("Photon");
-        Mockito.when(player.getPing()).thenReturn(47);
-
-        assertEquals("Photon/47", Placeholders.replacePlaceholders("{player}/{ping}", player));
+        try (var ping = Mockito.mockStatic(PingProvider.class)) {
+            ping.when(() -> PingProvider.getPing(player)).thenReturn(47);
+            assertEquals("Photon/47", Placeholders.replacePlaceholders("{player}/{ping}", player));
+        }
     }
 
     @Test

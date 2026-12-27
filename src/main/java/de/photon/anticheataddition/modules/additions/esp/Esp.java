@@ -5,12 +5,14 @@ import com.github.davidmoten.rtreemulti.RTree;
 import com.github.davidmoten.rtreemulti.geometry.Point;
 import de.photon.anticheataddition.AntiCheatAddition;
 import de.photon.anticheataddition.modules.Module;
+import de.photon.anticheataddition.modules.ModuleLoader;
 import de.photon.anticheataddition.user.User;
 import de.photon.anticheataddition.util.log.Log;
 import de.photon.anticheataddition.util.visibility.PlayerVisibility;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
+import org.bukkit.scheduler.BukkitTask;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -26,9 +28,19 @@ public final class Esp extends Module
 
     private static final int MAX_TRACKING_RANGE = PLAYER_TRACKING_RANGE.fallback();
 
+    private volatile BukkitTask task;
+
     private Esp()
     {
         super("Esp");
+    }
+
+    @Override
+    protected ModuleLoader createModuleLoader()
+    {
+        final var builder = ModuleLoader.builder(this);
+        PlayerVisibility.INSTANCE.addListeners(builder);
+        return builder.build();
     }
 
     @Override
@@ -48,15 +60,18 @@ public final class Esp extends Module
 
         // ----------------------------------------------------------- Task ------------------------------------------------------------ //
 
-        Bukkit.getScheduler().runTaskTimer(AntiCheatAddition.getInstance(), () -> {
+        task = Bukkit.getScheduler().runTaskTimer(AntiCheatAddition.getInstance(), () -> {
             for (World world : Bukkit.getWorlds()) {
                 final int playerTrackingRange = playerTrackingRanges.getOrDefault(world, defaultTrackingRange);
 
-                final var worldPlayers = world.getPlayers().stream()
-                                              .map(User::getUser)
-                                              .filter(user -> !User.isUserInvalid(user, this))
-                                              .map(User::getPlayer)
-                                              .collect(Collectors.toUnmodifiableSet());
+                final var worldPlayers = new ArrayList<Player>();
+                for (Player player : world.getPlayers()) {
+                    // This observer may have acquired bypass since the previous cycle.
+                    if (User.isUserInvalid(User.getUser(player), this)) PlayerVisibility.INSTANCE.reset(player);
+                    else worldPlayers.add(player);
+                }
+
+                if (worldPlayers.isEmpty()) continue;
 
                 // Create the entries upfront to avoid creating the tree multiple times.
                 final List<Entry<Player, Point>> entries = worldPlayers.stream()
@@ -72,7 +87,7 @@ public final class Esp extends Module
         }, 100, ESP_INTERVAL_TICKS);
     }
 
-    private static void processWorldRTree(int playerTrackingRange, Set<Player> worldPlayers, RTree<Player, Point> rTree)
+    private static void processWorldRTree(int playerTrackingRange, Collection<Player> worldPlayers, RTree<Player, Point> rTree)
     {
         for (final var observerNode : rTree.entries()) {
             final var observer = observerNode.value();
@@ -82,7 +97,7 @@ public final class Esp extends Module
             // Special case for creative and spectator mode observers to make sure that they can see all players.
             if (!User.inAdventureOrSurvivalMode(observer)) {
                 Log.finest(() -> "ESP | Observer: " + observer.getName() + " | In creative or spectator mode, no hidden players.");
-                PlayerVisibility.INSTANCE.setHidden(observer, Set.of(), Set.of());
+                PlayerVisibility.INSTANCE.reset(observer);
                 continue;
             }
 
@@ -115,6 +130,16 @@ public final class Esp extends Module
 
             PlayerVisibility.INSTANCE.setHidden(observer, fullHiddenPlayers, equipHiddenPlayers);
         }
+    }
+
+    @Override
+    protected void disable()
+    {
+        if (task != null) {
+            task.cancel();
+            task = null;
+        }
+        PlayerVisibility.INSTANCE.resetAll();
     }
 }
 

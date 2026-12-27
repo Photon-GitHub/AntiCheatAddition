@@ -26,10 +26,10 @@ public final class OcclusionUtil
 {
 
     // This cache reduces the required getBlock() calls.
+    @SuppressWarnings("deprecation") // Guava 17 lacks the Duration overload.
     private static final LoadingCache<BlockKey, Boolean> BLOCK_CACHE = CacheBuilder.newBuilder()
                                                                                    // At most 32768 blocks can be cached.
                                                                                    .maximumSize(1L << 15)
-                                                                                   // Use this expireAfterWrite method as the other is not compatible with 1.8.8.
                                                                                    .expireAfterWrite(TimeUtil.toMillis(Esp.ESP_INTERVAL_TICKS), TimeUnit.MILLISECONDS).build(new CacheLoader<>()
             {
                 @Override

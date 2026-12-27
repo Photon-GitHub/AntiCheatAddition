@@ -29,6 +29,7 @@ public class RingBuffer<T> extends AbstractList<T> implements List<T>
      *
      * @param maxSize the maximum number of elements; once full, the oldest element will be overwritten.
      */
+    @SuppressWarnings("unchecked") // The private array only stores T values and never escapes.
     public RingBuffer(int maxSize)
     {
         this.maxSize = maxSize;

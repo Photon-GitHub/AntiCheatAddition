@@ -3,13 +3,11 @@ package de.photon.anticheataddition;
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.PacketEventsAPI;
 import com.github.retrooper.packetevents.event.EventManager;
-import com.github.retrooper.packetevents.netty.NettyManager;
 import de.photon.anticheataddition.modules.ModuleLoader;
 import de.photon.anticheataddition.modules.ViolationModule;
 import de.photon.anticheataddition.user.User;
 import de.photon.anticheataddition.util.violationlevels.ViolationManagement;
-import io.github.retrooper.packetevents.impl.netty.buffer.ByteBufOperatorImpl;
-import io.github.retrooper.packetevents.netty.buffer.ByteBufAllocationOperatorModernImpl;
+import io.github.retrooper.packetevents.netty.NettyManagerImpl;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -49,15 +47,11 @@ public final class Dummy
 
     private static void mockPacketEvents()
     {
-        final var packetEvents = Mockito.mockStatic(PacketEvents.class);
         final var packetEventsAPI = Mockito.mock(PacketEventsAPI.class);
-        final var nettyManager = Mockito.mock(NettyManager.class);
-        Mockito.when(nettyManager.getByteBufAllocationOperator()).thenReturn(new ByteBufAllocationOperatorModernImpl());
-        Mockito.when(nettyManager.getByteBufOperator()).thenReturn(new ByteBufOperatorImpl());
-        Mockito.when(packetEventsAPI.getNettyManager()).thenReturn(nettyManager);
+        Mockito.when(packetEventsAPI.getNettyManager()).thenReturn(new NettyManagerImpl());
         final var eventManager = Mockito.mock(EventManager.class);
         Mockito.when(packetEventsAPI.getEventManager()).thenReturn(eventManager);
-        packetEvents.when(PacketEvents::getAPI).thenReturn(packetEventsAPI);
+        PacketEvents.setAPI(packetEventsAPI);
     }
 
     /**

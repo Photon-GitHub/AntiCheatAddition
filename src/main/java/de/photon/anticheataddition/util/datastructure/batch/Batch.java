@@ -21,6 +21,7 @@ public class Batch<T>
     private int index = 0;
     private T lastAdded;
 
+    @SuppressWarnings("unchecked") // The private array only stores T values and never escapes.
     public Batch(EventBus eventBus, User user, int capacity)
     {
         Preconditions.checkArgument(capacity > 0, "Invalid batch size specified.");

@@ -200,6 +200,7 @@ public enum InternalPotion {
         this(ServerVersion.MC18);
     }
 
+    @SuppressWarnings("deprecation") // Legacy servers lack Registry.EFFECT.
     InternalPotion(ServerVersion addedInVersion)
     {
         this.available = addedInVersion.activeIsLaterOrEqual();

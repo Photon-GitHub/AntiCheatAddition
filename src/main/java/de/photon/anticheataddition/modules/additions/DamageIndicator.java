@@ -64,14 +64,15 @@ public final class DamageIndicator extends Module {
 
         final int healthIndex = ServerVersion.ACTIVE.getMetadataPositionIndex().healthIndex();
 
-        // Use raw EntityData here to ensure we can use setValue().
-        for (EntityData data : wrapper.getEntityMetadata()) {
+        for (EntityData<?> data : wrapper.getEntityMetadata()) {
             if (data.getIndex() != healthIndex || data.getType() != EntityDataTypes.FLOAT) continue;
 
-            final float health = (Float) data.getValue();
-            if (health <= 0.0F) return;
+            // The FLOAT metadata type above determines the value type.
+            @SuppressWarnings("unchecked")
+            final var health = (EntityData<Float>) data;
+            if (health.getValue() <= 0.0F) return;
 
-            data.setValue(SPOOFED_HEALTH);
+            health.setValue(SPOOFED_HEALTH);
         }
     }
 

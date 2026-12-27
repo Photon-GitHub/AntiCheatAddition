@@ -72,7 +72,7 @@ class VisibilityTest
         when(server.getVersion()).thenReturn(ServerVersion.V_26_4);
         when(api.getServerManager()).thenReturn(server);
         when(api.getPlayerManager()).thenReturn(players);
-        when(PacketEvents.getAPI()).thenReturn(api);
+        PacketEvents.setAPI(api);
 
         when(observer.getUniqueId()).thenReturn(UUID.randomUUID());
         when(observer.canSee(watched)).thenReturn(true);
@@ -92,7 +92,7 @@ class VisibilityTest
     @AfterEach
     void restore()
     {
-        when(PacketEvents.getAPI()).thenAnswer(invocation -> previous);
+        PacketEvents.setAPI(previous);
     }
 
     @Test
@@ -201,6 +201,7 @@ class VisibilityTest
     }
 
     @Test
+    @SuppressWarnings("deprecation") // Verify the single-argument methods available on 1.8.8.
     void version188OnlyHidesPlayers()
     {
         when(server.getVersion()).thenReturn(ServerVersion.V_1_8);

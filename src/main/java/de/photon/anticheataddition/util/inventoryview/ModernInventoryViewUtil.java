@@ -103,6 +103,7 @@ final class ModernInventoryViewUtil implements InventoryViewUtil
             }
 
             @Override
+            @SuppressWarnings("removal") // InventoryView still requires this override.
             public boolean setProperty(@NotNull InventoryView.Property prop, int value)
             {
                 return false;

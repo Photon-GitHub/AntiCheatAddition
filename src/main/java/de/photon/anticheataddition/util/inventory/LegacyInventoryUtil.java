@@ -11,6 +11,7 @@ import java.util.Optional;
 final class LegacyInventoryUtil implements InventoryUtil
 {
     @Override
+    @SuppressWarnings("deprecation") // Spigot 1.8.8 predates the offhand API.
     public List<ItemStack> getHandContents(Player player)
     {
         return List.of(player.getInventory().getItemInHand());

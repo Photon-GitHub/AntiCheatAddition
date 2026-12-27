@@ -45,12 +45,16 @@ public final class InventoryUseItem extends ViolationModule implements Listener
         if (!event.hasItem() || event.useItemInHand() == Event.Result.DENY) return;
 
         final var user = User.getUser(event.getPlayer());
-        if (User.isUserInvalid(user, this) || !user.getData().bool.inventoryItemMoved || !user.hasOpenInventory() || !user.inAdventureOrSurvivalMode()) return;
-
-        getManagement().flag(Flag.of(user)
-                                 .setAddedVl(10)
-                                 .setCancelAction(cancelVl, () -> event.setCancelled(true))
-                                 .setDebug(() -> "Inventory-Debug | Player: " + event.getPlayer().getName() + " used " + event.getMaterial() + " before closing the inventory."));
+        if (!User.isUserInvalid(user, this)
+            && user.hasOpenInventory()
+            // False positive when right clicking a stack while the server opens an inventory
+            && user.getData().bool.inventoryItemMoved
+            && user.inAdventureOrSurvivalMode()) {
+            getManagement().flag(Flag.of(user)
+                                     .setAddedVl(10)
+                                     .setCancelAction(cancelVl, () -> event.setCancelled(true))
+                                     .setDebug(() -> "Inventory-Debug | Player: " + event.getPlayer().getName() + " used " + event.getMaterial() + " before closing the inventory."));
+        }
     }
 
     @Override

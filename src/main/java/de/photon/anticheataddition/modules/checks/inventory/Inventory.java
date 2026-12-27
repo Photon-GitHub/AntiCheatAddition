@@ -32,6 +32,7 @@ public final class Inventory extends ViolationModule implements Listener
         super("Inventory", InventoryAverageHeuristic.INSTANCE,
               InventoryFrequency.INSTANCE,
               InventoryHit.INSTANCE,
+              InventoryUseItem.INSTANCE,
               InventoryMove.INSTANCE,
               InventoryMultiInteraction.INSTANCE,
               InventoryPerfectExit.INSTANCE,

@@ -32,6 +32,8 @@ public final class Data
     {
         public volatile boolean allowedToJump = true;
 
+        public boolean inventoryItemMoved;
+
         public boolean packetAnalysisAnimationExpected = false;
         public boolean packetAnalysisEqualRotationExpected = false;
 

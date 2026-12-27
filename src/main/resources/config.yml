@@ -288,6 +288,12 @@ Inventory:
       enabled: true
       # VL threshold for canceling attacks. Set to 0 for no cancellations.
       cancel_vl: 60
+    # Prevents using items (e.g. soup) after moving items in an inventory without closing it first.
+    # Adds 10 VL.
+    UseItem:
+      enabled: true
+      # VL threshold for canceling uses. Set to 0 for no cancellations.
+      cancel_vl: 30
     # The move part detects when a player moves while they are in their inventory.
     # Adds 5 (moving) to 20 (jumping) VL.
     Move:

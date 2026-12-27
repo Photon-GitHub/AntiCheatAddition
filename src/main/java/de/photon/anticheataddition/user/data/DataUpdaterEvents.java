@@ -39,6 +39,7 @@ public final class DataUpdaterEvents implements Listener
     {
         user.getTimeMap().at(TimeKey.INVENTORY_OPENED).setToZero();
         user.getData().object.lastInventorySlot = null;
+        user.getData().bool.inventoryItemMoved = false;
     }
 
     private static void resetProtocolState(User user)
@@ -153,6 +154,7 @@ public final class DataUpdaterEvents implements Listener
         userUpdate(event.getPlayer().getUniqueId(), user -> {
             user.getTimeMap().at(TimeKey.INVENTORY_OPENED).update();
             user.getData().object.lastInventorySlot = null;
+            user.getData().bool.inventoryItemMoved = false;
         });
     }
 

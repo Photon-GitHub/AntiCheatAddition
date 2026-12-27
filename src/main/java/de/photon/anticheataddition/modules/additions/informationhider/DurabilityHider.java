@@ -20,7 +20,12 @@ public final class DurabilityHider extends InformationHiderModule
         Log.finer(() -> "DurabilityHider entity id: " + entityId + " with item " + item);
 
         if (item.getDamageValue() <= 0) return;
+
+        // Before 1.13, non-damageable items use the damage field for their variant.
+        final int maxDamage = item.getMaxDamage();
+        if (maxDamage <= 0) return;
+
         Log.finer(() -> "Hiding durability " + item + " for entity id " + entityId);
-        item.setDamageValue(item.getMaxDamage());
+        item.setDamageValue(maxDamage);
     }
 }

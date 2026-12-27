@@ -4,7 +4,6 @@ import com.github.retrooper.packetevents.event.PacketListenerPriority;
 import com.github.retrooper.packetevents.protocol.item.ItemStack;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityEquipment;
-import de.photon.anticheataddition.ServerVersion;
 import de.photon.anticheataddition.modules.Module;
 import de.photon.anticheataddition.modules.ModuleLoader;
 import de.photon.anticheataddition.user.User;
@@ -35,10 +34,7 @@ public abstract class InformationHiderModule extends Module
                     }
                 }).build();
 
-        return ModuleLoader.builder(this)
-                           .addPacketListeners(adapter)
-                           .setAllowedServerVersions(ServerVersion.NON_188_VERSIONS)
-                           .build();
+        return ModuleLoader.of(this, adapter);
     }
 
     protected abstract void hideInformation(User user, WrapperPlayServerEntityEquipment wrapper, int entityId, ItemStack item);
